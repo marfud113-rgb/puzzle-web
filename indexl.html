@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Puzzle Berdua — Dark Glass Edition</title>
+
+  <!-- Firebase Compat SDK (Ringan & stabil untuk single-file HTML) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <!-- PeerJS untuk Live Mic WebRTC (Peer-to-Peer, anti-delay) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
+  <style>
+    :root {
+      --bg-1: #090b12;
+      --bg-2: #121629;
+      --glass: rgba(255, 255, 255, 0.06);
+      --glass-strong: rgba(255, 255, 255, 0.11);
+      --border: rgba(255, 255, 255, 0.12);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #818cf8;
+      --accent-2: #c084fc;
+      --danger: #fb7185;
+      --success: #34d399;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 15%, rgba(129, 140, 248, 0.18), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(192, 132, 252, 0.15), transparent 42%),
+        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding-bottom: 36px;
+    }
+
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
+
+    .hidden { display: none !important; }
+
+    .row { display: flex; gap: 8px; align-items: center; }
+    .row.wrap { flex-wrap: wrap; }
+    .between { justify-content: space-between; }
+
+    label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin: 10px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    input, select, button {
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--text);
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.65);
+      padding: 11px 13px;
+      outline: none;
+    }
+
+    input, select { width: 100%; }
+    input:focus, select:focus { border-color: var(--accent); }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      background: var(--glass-strong);
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      border-color: transparent;
+      color: #fff;
+    }
+    .btn-danger {
+      background: rgba(251, 113, 133, 0.18);
+      border-color: rgba(251, 113, 133, 0.4);
+      color: #fecdd3;
+    }
+    .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 10px; }
+    .btn-active {
+      background: rgba(129, 140, 248, 0.28);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.76rem;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid var(--border);
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--muted);
+    }
+    .dot.on { background: var(--success); box-shadow: 0 0 8px var(--success); }
+
+    .code-box {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 0.2em;
+      text-align: center;
+      padding: 10px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px dashed var(--accent);
+      margin-top: 8px;
+    }
+
+    /* Area Kanvas Puzzle */
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #07090f;
+      touch-action: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Modal Preview Gambar */
+    .preview-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(6, 8, 15, 0.86);
+      backdrop-filter: blur(12px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .preview-card {
+      width: 100%;
+      max-width: 420px;
+      text-align: center;
+    }
+    .preview-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin: 12px 0;
+    }
+
+    .status-bar {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 12px 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+
+    <!-- HEADER -->
+    <div class="glass row between">
+      <div>
+        <h1>Puzzle Berdua</h1>
+        <p class="subtitle">Mode ekstrem 6×6 sampai 20×20 + Live Mic</p>
+      </div>
+      <div class="badge"><span id="connDot" class="dot"></span><span id="connText">Offline</span></div>
+    </div>
+
+    <!-- VIEW 1: LOBBY -->
+    <section id="lobbyView" class="glass">
+      <h2>Masuk Room (Maks. 2 Orang)</h2>
+      <p class="subtitle">Buat room baru sebagai Player 1, atau masukkan kode dari pasanganmu.</p>
+
+      <label for="playerName">Nama Kamu</label>
+      <input id="playerName" type="text" placeholder="Contoh: Raka" maxlength="16" />
+
+      <div class="row" style="margin-top: 12px;">
+        <button id="createRoomBtn" class="btn-primary" style="flex:1;">Buat Room Baru</button>
+      </div>
+
+      <div class="divider"></div>
+
+      <label for="joinCode">Gabung Pakai Kode Room</label>
+      <div class="row">
+        <input id="joinCode" type="text" placeholder="6 huruf/angka" maxlength="6" style="text-transform:uppercase;" />
+        <button id="joinRoomBtn">Gabung</button>
+      </div>
+
+      <p id="lobbyError" class="subtitle" style="color: var(--danger); margin-top: 10px;"></p>
+    </section>
+
+    <!-- VIEW 2: ROOM & CONTROL PANEL -->
+    <section id="roomView" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+
+      <!-- Info Room & Mic -->
+      <div class="glass">
+        <div class="row between">
+          <div>
+            <span class="subtitle">Kode Room</span>
+            <div id="roomCodeLabel" style="font-size:1.3rem; font-weight:800; letter-spacing:0.14em;">------</div>
+          </div>
+          <div class="row">
+            <button id="micBtn" class="btn-sm">🎤 Mic Mati</button>
+            <button id="leaveRoomBtn" class="btn-sm btn-danger">Keluar</button>
+          </div>
+        </div>
+        <div class="row between" style="margin-top:10px; font-size:0.82rem; color:var(--muted);">
+          <span id="p1Status">P1: -</span>
+          <span id="p2Status">P2: Menunggu...</span>
+        </div>
+        <audio id="remoteAudio" autoplay playsinline></audio>
+      </div>
+
+      <!-- Kontrol Musik (Khusus Player 1) -->
+      <div class="glass">
+        <div class="row between">
+          <h3 style="font-size:0.95rem;">🎵 Musik Room</h3>
+          <span id="musicRoleBadge" class="badge">Sinkron P1</span>
+        </div>
+
+        <div id="p1MusicControls" class="hidden" style="margin-top:8px;">
+          <div class="row">
+            <select id="trackSelect">
+              <!-- Ganti URL dengan file .mp3 di repo GitHub kamu -->
+              <option value="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3">Lofi — Malam Tenang</option>
+              <option value="https://cdn.pixabay.com/download/audio/2022/10/25/audio_946b0939c8.mp3?filename=soft-rain-ambient-111154.mp3">Ambien — Hujan Lembut</option>
+            </select>
+            <button id="toggleMusicBtn" class="btn-sm btn-primary">Play</button>
+          </div>
+        </div>
+
+        <div id="p2MusicNotice" class="hidden" style="margin-top:8px;">
+          <div class="row between">
+            <span id="p2TrackName" class="subtitle">Menunggu Player 1 memutar lagu...</span>
+            <button id="unlockAudioBtn" class="btn-sm">Aktifkan Suara</button>
+          </div>
+        </div>
+        <audio id="bgMusic" preload="none" loop></audio>
+      </div>
+
+      <!-- Pengaturan Game (Bisa diatur Player 1, sinkron ke Player 2) -->
+      <div class="glass">
+        <div class="row between">
+          <h3 style="font-size:0.95rem;">🧩 Pengaturan Puzzle</h3>
+          <span id="previewBadge" class="badge">Mode: -</span>
+        </div>
+
+        <div id="setupControls">
+          <label for="catSelect">Kategori Gambar</label>
+          <select id="catSelect">
+            <option value="anime">Anime Populer</option>
+            <option value="ibukota">Potret Ibukota</option>
+            <option value="kasih_sayang">Epic Moment: Kasih Sayang</option>
+            <option value="hewan">Hewan</option>
+          </select>
+
+          <label for="imgSelect">Pilih Gambar</label>
+          <select id="imgSelect"></select>
+
+          <div class="row">
+            <div style="flex:1;">
+              <label for="gridSelect">Ukuran Grid</label>
+              <select id="gridSelect">
+                <option value="6">6×6 (36 keping)</option>
+                <option value="8">8×8 (64 keping)</option>
+                <option value="10" selected>10×10 (100 keping)</option>
+                <option value="15">15×15 (225 keping)</option>
+                <option value="20">20×20 (400 keping)</option>
+              </select>
+            </div>
+            <div style="flex:1;">
+              <label for="modeSelect">Mode Lihat Gambar</label>
+              <select id="modeSelect">
+                <option value="unlimited">Medium (Bebas lihat)</option>
+                <option value="timer_300">Hard (Total 5 menit)</option>
+                <option value="once">Super Hard (1× lihat)</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="startGameBtn" class="btn-primary" style="width:100%; margin-top:12px;">Mulai / Acak Ulang Puzzle</button>
+        </div>
+      </div>
+
+      <!-- Arena Puzzle -->
+      <div class="glass">
+        <div class="row between" style="margin-bottom:10px;">
+          <div style="font-size:0.82rem;">
+            Langkah: <strong id="movesEl">0</strong> · Selesai: <strong id="progressEl">0%</strong>
+          </div>
+          <button id="previewBtn" class="btn-sm btn-primary">👁 Lihat Gambar</button>
+        </div>
+
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="puzzleCanvas"></canvas>
+        </div>
+
+        <div class="row between wrap" style="margin-top:10px;">
+          <div class="row">
+            <button id="zoomOutBtn" class="btn-sm">−</button>
+            <span id="zoomLabel" style="font-size:0.82rem; min-width:44px; text-align:center;">1.0×</span>
+            <button id="zoomInBtn" class="btn-sm">+</button>
+            <button id="resetViewBtn" class="btn-sm">Reset</button>
+          </div>
+          <span class="subtitle" style="margin:0;">Tap 2 keping untuk tukar</span>
+        </div>
+      </div>
+
+      <p id="statusMsg" class="status-bar"></p>
+    </section>
+  </div>
+
+  <!-- MODAL PREVIEW GAMBAR -->
+  <div id="previewOverlay" class="preview-overlay hidden">
+    <div class="glass preview-card">
+      <h3 id="previewTitle">Preview Gambar Asli</h3>
+      <p id="previewTimerText" class="subtitle"></p>
+      <img id="previewImg" alt="Preview Puzzle" />
+      <button id="closePreviewBtn" class="btn-primary" style="width:100%;">Tutup Preview</button>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. KONFIGURASI FIREBASE (Ganti dengan firebaseConfig proyekmu sendiri)
+    // =========================================================================
+        const firebaseConfig = {
+      apiKey: "AIzaSyArE91I16fmZ9_BRIuk90g6ql8Es1rgicI",
+      authDomain: "malam-kita-ldr-8dae7.firebaseapp.com",
+      databaseURL: "https://malam-kita-ldr-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "malam-kita-ldr-8dae7",
+      storageBucket: "malam-kita-ldr-8dae7.firebasestorage.app",
+      messagingSenderId: "234474510396",
+      appId: "4b136f60430a2ce64c0b39"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    // =========================================================================
+    // 2. KATALOG GAMBAR (Nanti ganti `src` dengan path/URL gambar aslimu)
+    //    Sementara memakai generator SVG tajam agar langsung bisa dites offline
+    // =========================================================================
+    function makePlaceholderArt(title, c1, c2, c3) {
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${c1}"/>
+              <stop offset="55%" stop-color="${c2}"/>
+              <stop offset="100%" stop-color="${c3}"/>
+            </linearGradient>
+          </defs>
+          <rect width="800" height="800" fill="url(#g)"/>
+          <circle cx="620" cy="180" r="85" fill="rgba(255,255,255,0.22)"/>
+          <path d="M0 540 Q200 410 400 520 T800 470 L800 800 L0 800 Z" fill="rgba(0,0,0,0.28)"/>
+          <path d="M0 640 Q240 530 480 650 T800 580 L800 800 L0 800 Z" fill="rgba(0,0,0,0.42)"/>
+          <rect x="70" y="90" width="120" height="220" rx="8" fill="rgba(255,255,255,0.08)"/>
+          <rect x="210" y="150" width="90" height="160" rx="8" fill="rgba(255,255,255,0.06)"/>
+          <text x="400" y="720" text-anchor="middle" fill="rgba(255,255,255,0.9)"
+                font-family="sans-serif" font-size="38" font-weight="bold">${title}</text>
+        </svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    const IMAGE_CATALOG = {
+      anime: [
+        { id: "vinland", title: "Vinland Saga", src: makePlaceholderArt("Vinland Saga", "#1e293b", "#334155", "#0f766e") },
+        { id: "bluebox", title: "Blue Box", src: makePlaceholderArt("Blue Box", "#0ea5e9", "#2563eb", "#1e1b4b") },
+        { id: "dressup", title: "My Dress-Up Darling", src: makePlaceholderArt("My Dress-Up Darling", "#ec4899", "#8b5cf6", "#1e1b4b") },
+        { id: "horimiya", title: "Horimiya", src: makePlaceholderArt("Horimiya", "#f97316", "#ec4899", "#312e81") },
+        { id: "fragrant", title: "The Fragrant Flower", src: makePlaceholderArt("Fragrant Flower", "#fb7185", "#a855f7", "#1e293b") },
+        { id: "affection", title: "A Sign of Affection", src: makePlaceholderArt("Sign of Affection", "#38bdf8", "#818cf8", "#312e81") },
+        { id: "kaguya", title: "Kaguya-sama: Love Is War", src: makePlaceholderArt("Kaguya-sama", "#dc2626", "#7f1d1d", "#09090b") },
+        { id: "rezero", title: "Re:Zero", src: makePlaceholderArt("Re:Zero", "#3b82f6", "#6366f1", "#1e1b4b") },
+        { id: "mushoku", title: "Mushoku Tensei", src: makePlaceholderArt("Mushoku Tensei", "#10b981", "#0284c7", "#172554") },
+        { id: "slime", title: "Tensura (Slime)", src: makePlaceholderArt("Tensura", "#06b6d4", "#3b82f6", "#0f172a") },
+        { id: "overlord", title: "Overlord", src: makePlaceholderArt("Overlord", "#4c1d95", "#991b1b", "#09090b") },
+        { id: "shieldhero", title: "Shield Hero", src: makePlaceholderArt("Shield Hero", "#16a34a", "#1e3a8a", "#0f172a") },
+        { id: "danmachi", title: "DanMachi", src: makePlaceholderArt("DanMachi", "#60a5fa", "#a855f7", "#1e1b4b") },
+        { id: "deathnote", title: "Death Note", src: makePlaceholderArt("Death Note", "#1f2937", "#7f1d1d", "#030712") },
+        { id: "monster", title: "Monster", src: makePlaceholderArt("Monster", "#334155", "#0f172a", "#020617") },
+        { id: "erased", title: "Erased", src: makePlaceholderArt("Erased", "#1d4ed8", "#0f172a", "#020617") },
+        { id: "parasyte", title: "Parasyte: The Maxim", src: makePlaceholderArt("Parasyte", "#059669", "#1f2937", "#030712") }
+      ],
+      ibukota: [
+        { id: "tokyo", title: "Tokyo Malam", src: makePlaceholderArt("Tokyo Night", "#1e1b4b", "#db2777", "#0f172a") },
+        { id: "seoul", title: "Seoul Skyline", src: makePlaceholderArt("Seoul Skyline", "#0f172a", "#3b82f6", "#7c3aed") },
+        { id: "paris", title: "Paris Senja", src: makePlaceholderArt("Paris Dusk", "#fb923c", "#9333ea", "#0f172a") }
+      ],
+      kasih_sayang: [
+        { id: "rain_hug", title: "Pelukan di Bawah Hujan", src: makePlaceholderArt("Pelukan Hujan", "#0f172a", "#4f46e5", "#be123c") },
+        { id: "lantern", title: "Lampu Lampion Malam", src: makePlaceholderArt("Lampion Malam", "#f59e0b", "#b45309", "#1e1b4b") },
+        { id: "golden", title: "Siluet Golden Hour", src: makePlaceholderArt("Golden Hour", "#fb7185", "#f97316", "#312e81") }
+      ],
+      hewan: [
+        { id: "cat", title: "Kucing Close-Up", src: makePlaceholderArt("Kucing", "#78350f", "#d97706", "#1c1917") },
+        { id: "owl", title: "Burung Hantu Malam", src: makePlaceholderArt("Burung Hantu", "#1e293b", "#475569", "#0f172a") }
+      ]
+    };
+
+    // =========================================================================
+    // 3. STATE APLIKASI
+    // =========================================================================
+    let roomCode = null;
+    let role = null; // "p1" | "p2"
+    let roomRef = null;
+    let myName = "";
+
+    // Puzzle state
+    const canvas = document.getElementById("puzzleCanvas");
+    const ctx = canvas.getContext("2d");
+    let sourceImg = new Image();
+    let gridSize = 10;
+    let tiles = [];
+    let selectedIdx = null;
+    let moveCount = 0;
+
+    // Zoom & Pan state
+    let zoom = 1;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragMoved = false;
+    let startX = 0, startY = 0;
+
+    // Preview mode state
+    let previewMode = "unlimited"; // unlimited | timer_300 | once
+    let previewSecondsLeft = 300;
+    let previewOnceUsed = false;
+    let previewInterval = null;
+
+    // PeerJS Live Mic state
+    let peer = null;
+    let localStream = null;
+    let activeCall = null;
+    let micOn = false;
+
+    // Musik
+    const bgMusic = document.getElementById("bgMusic");
+    let audioUnlocked = false;
+
+    // =========================================================================
+    // 4. UTILITAS UI & CATALOG
+    // =========================================================================
+    const el = (id) => document.getElementById(id);
+
+    function populateImages() {
+      const cat = el("catSelect").value;
+      const list = IMAGE_CATALOG[cat] || [];
+      el("imgSelect").innerHTML = list.map(item =>
+        `<option value="${item.id}">${item.title}</option>`
+      ).join("");
+    }
+    el("catSelect").addEventListener("change", populateImages);
+    populateImages();
+
+    function genRoomCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let out = "";
+      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function setConn(online, text) {
+      el("connDot").classList.toggle("on", online);
+      el("connText").textContent = text;
+    }
+
+    // =========================================================================
+    // 5. LOBBY & ROOM FIREBASE (MAKSIMAL 2 PEMAIN)
+    // =========================================================================
+    el("createRoomBtn").addEventListener("click", async () => {
+      const name = el("playerName").value.trim() || "Player 1";
+      myName = name;
+      roomCode = genRoomCode();
+      role = "p1";
+      roomRef = db.ref("puzzleRooms/" + roomCode);
+
+      const defaultCat = "anime";
+      const defaultImg = IMAGE_CATALOG[defaultCat][0].id;
+      const initTiles = shuffledArray(10 * 10);
+
+      await roomRef.set({
+        createdAt: firebase.database.ServerValue.TIMESTAMP,
+        players: { p1: { name, online: true } },
+        music: { url: el("trackSelect").value, playing: false, title: el("trackSelect").selectedOptions[0].text },
+        game: {
+          cat: defaultCat,
+          imgId: defaultImg,
+          grid: 10,
+          mode: "unlimited",
+          tiles: initTiles,
+          moves: 0,
+          previewLeft: 300,
+          onceUsed: false
+        }
+      });
+
+      enterRoom();
+    });
+
+    el("joinRoomBtn").addEventListener("click", async () => {
+      const code = el("joinCode").value.trim().toUpperCase();
+      const name = el("playerName").value.trim() || "Player 2";
+      if (!code || code.length < 4) {
+        el("lobbyError").textContent = "Masukkan kode room yang valid.";
+        return;
+      }
+
+      const snap = await db.ref("puzzleRooms/" + code).once("value");
+      if (!snap.exists()) {
+        el("lobbyError").textContent = "Room tidak ditemukan.";
+        return;
+      }
+      const data = snap.val();
+      if (data.players && data.players.p2 && data.players.p2.online) {
+        el("lobbyError").textContent = "Room sudah penuh (maksimal 2 orang).";
+        return;
+      }
+
+      roomCode = code;
+      role = "p2";
+      myName = name;
+      roomRef = db.ref("puzzleRooms/" + roomCode);
+      await roomRef.child("players/p2").set({ name, online: true });
+      enterRoom();
+    });
+
+    function enterRoom() {
+      el("lobbyView").classList.add("hidden");
+      el("roomView").classList.remove("hidden");
+      el("roomCodeLabel").textContent = roomCode;
+      setConn(true, "Online");
+
+      // Setup hak kontrol musik
+      if (role === "p1") {
+        el("p1MusicControls").classList.remove("hidden");
+        el("musicRoleBadge").textContent = "Kontrol Kamu (P1)";
+      } else {
+        el("p2MusicNotice").classList.remove("hidden");
+        el("musicRoleBadge").textContent = "Diatur P1";
+        el("setupControls").querySelectorAll("select, button").forEach(n => n.disabled = true);
+      }
+
+      // Hapus status online saat disconnect
+      roomRef.child(`players/${role}/online`).onDisconnect().set(false);
+
+      // Dengarkan perubahan room secara real-time
+      listenRoom();
+      initPeer();
+    }
+
+    el("leaveRoomBtn").addEventListener("click", async () => {
+      if (roomRef && role) {
+        await roomRef.child(`players/${role}/online`).set(false);
+        roomRef.off();
+      }
+      if (peer) { peer.destroy(); peer = null; }
+      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
+      bgMusic.pause();
+      location.reload();
+    });
+
+    function listenRoom() {
+      // Status pemain
+      roomRef.child("players").on("value", (snap) => {
+        const p = snap.val() || {};
+        el("p1Status").textContent = p.p1 ? `P1: ${p.p1.name} ${p.p1.online ? "●" : "○"}` : "P1: -";
+        el("p2Status").textContent = p.p2 && p.p2.online ? `P2: ${p.p2.name} ●` : "P2: Menunggu...";
+      });
+
+      // Sinkronisasi musik (Kontrol penuh Player 1)
+      roomRef.child("music").on("value", (snap) => {
+        const m = snap.val();
+        if (!m) return;
+        if (bgMusic.src !== m.url) bgMusic.src = m.url;
+        if (role === "p2") {
+          el("p2TrackName").textContent = m.playing ? `Diputar: ${m.title}` : `Jeda: ${m.title}`;
+          if (audioUnlocked) {
+            m.playing ? bgMusic.play().catch(() => {}) : bgMusic.pause();
+          }
+        }
+      });
+
+      // Sinkronisasi game puzzle
+      roomRef.child("game").on("value", (snap) => {
+        const g = snap.val();
+        if (!g) return;
+
+        const imgChanged = (g.cat !== currentCat || g.imgId !== currentImgId);
+        currentCat = g.cat;
+        currentImgId = g.imgId;
+        gridSize = g.grid || 10;
+        previewMode = g.mode || "unlimited";
+        previewSecondsLeft = typeof g.previewLeft === "number" ? g.previewLeft : 300;
+        previewOnceUsed = !!g.onceUsed;
+        moveCount = g.moves || 0;
+        if (Array.isArray(g.tiles)) tiles = g.tiles;
+
+        el("movesEl").textContent = moveCount;
+        updatePreviewBadge();
+
+        if (imgChanged) {
+          const found = (IMAGE_CATALOG[g.cat] || []).find(i => i.id === g.imgId) || IMAGE_CATALOG.anime[0];
+          sourceImg = new Image();
+          sourceImg.onload = () => renderPuzzle();
+          sourceImg.src = found.src;
+          el("previewImg").src = found.src;
+        } else {
+          renderPuzzle();
+        }
+        updateProgress();
+      });
+    }
+
+    let currentCat = "";
+    let currentImgId = "";
+
+    // =========================================================================
+    // 6. KONTROL MUSIK PLAYER 1
+    // =========================================================================
+    el("toggleMusicBtn").addEventListener("click", () => {
+      if (role !== "p1") return;
+      const url = el("trackSelect").value;
+      const title = el("trackSelect").selectedOptions[0].text;
+      const willPlay = bgMusic.paused;
+      if (bgMusic.src !== url) bgMusic.src = url;
+      if (willPlay) {
+        bgMusic.volume = micOn ? 0.18 : 0.65;
+        bgMusic.play().catch(() => {});
+        el("toggleMusicBtn").textContent = "Pause";
+      } else {
+        bgMusic.pause();
+        el("toggleMusicBtn").textContent = "Play";
+      }
+      roomRef.child("music").set({ url, title, playing: willPlay });
+    });
+
+    el("trackSelect").addEventListener("change", () => {
+      if (role !== "p1") return;
+      const url = el("trackSelect").value;
+      const title = el("trackSelect").selectedOptions[0].text;
+      bgMusic.src = url;
+      bgMusic.play().catch(() => {});
+      el("toggleMusicBtn").textContent = "Pause";
+      roomRef.child("music").set({ url, title, playing: true });
+    });
+
+    el("unlockAudioBtn").addEventListener("click", () => {
+      audioUnlocked = true;
+      bgMusic.volume = micOn ? 0.18 : 0.65;
+      bgMusic.play().catch(() => {});
+      el("unlockAudioBtn").textContent = "Suara Aktif ✓";
+      el("unlockAudioBtn").disabled = true;
+    });
+
+    // =========================================================================
+    // 7. LIVE MIC PEERJS (WebRTC Peer-to-Peer, 0% Kuota Firebase)
+    // =========================================================================
+    function initPeer() {
+      const myPeerId = `pzl-${roomCode}-${role}`;
+      peer = new Peer(myPeerId);
+
+      peer.on("call", async (call) => {
+        if (!localStream) {
+          localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+        call.answer(localStream);
+        call.on("stream", (remoteStream) => {
+          el("remoteAudio").srcObject = remoteStream;
+        });
+        activeCall = call;
+      });
+    }
+
+    el("micBtn").addEventListener("click", async () => {
+      try {
+        if (!micOn) {
+          if (!localStream) {
+            localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          }
+          localStream.getAudioTracks().forEach(t => t.enabled = true);
+          micOn = true;
+          el("micBtn").textContent = "🎤 Mic Nyala";
+          el("micBtn").classList.add("btn-active");
+          bgMusic.volume = 0.18; // Audio ducking saat ngobrol
+
+          // Hubungi pasangan via PeerJS
+          const targetId = `pzl-${roomCode}-${role === "p1" ? "p2" : "p1"}`;
+          if (peer && !activeCall) {
+            const call = peer.call(targetId, localStream);
+            if (call) {
+              call.on("stream", (remoteStream) => {
+                el("remoteAudio").srcObject = remoteStream;
+              });
+              activeCall = call;
+            }
+          }
+        } else {
+          if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = false);
+          micOn = false;
+          el("micBtn").textContent = "🎤 Mic Mati";
+          el("micBtn").classList.remove("btn-active");
+          bgMusic.volume = 0.65;
+        }
+      } catch (err) {
+        el("statusMsg").textContent = "Izin mikrofon ditolak atau tidak tersedia di browser ini.";
+      }
+    });
+
+    // =========================================================================
+    // 8. MESIN GRID PUZZLE + ZOOM & PAN
+    // =========================================================================
+    function shuffledArray(n) {
+      const arr = Array.from({ length: n }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
+    }
+
+    el("startGameBtn").addEventListener("click", () => {
+      if (role !== "p1") return;
+      const g = parseInt(el("gridSelect").value, 10);
+      roomRef.child("game").set({
+        cat: el("catSelect").value,
+        imgId: el("imgSelect").value,
+        grid: g,
+        mode: el("modeSelect").value,
+        tiles: shuffledArray(g * g),
+        moves: 0,
+        previewLeft: 300,
+        onceUsed: false
+      });
+      zoom = 1; panX = 0; panY = 0;
+      el("zoomLabel").textContent = "1.0×";
+    });
+
+    function resizeCanvas() {
+      const rect = el("canvasWrap").getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(300, Math.floor(rect.height * dpr));
+      renderPuzzle();
+    }
+    window.addEventListener("resize", resizeCanvas);
+    setTimeout(resizeCanvas, 120);
+
+    function renderPuzzle() {
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+      if (!sourceImg.complete || !tiles.length) return;
+
+      ctx.save();
+      ctx.translate(panX, panY);
+      ctx.scale(zoom, zoom);
+
+      const tileW = w / gridSize;
+      const tileH = h / gridSize;
+      const imgW = sourceImg.naturalWidth || 800;
+      const imgH = sourceImg.naturalHeight || 800;
+      const srcTileW = imgW / gridSize;
+      const srcTileH = imgH / gridSize;
+
+      for (let pos = 0; pos < tiles.length; pos++) {
+        const pieceIdx = tiles[pos];
+        const sx = (pieceIdx % gridSize) * srcTileW;
+        const sy = Math.floor(pieceIdx / gridSize) * srcTileH;
+        const dx = (pos % gridSize) * tileW;
+        const dy = Math.floor(pos / gridSize) * tileH;
+
+        ctx.drawImage(sourceImg, sx, sy, srcTileW, srcTileH, dx, dy, tileW, tileH);
+
+        // Garis tipis pemisah kepingan
+        ctx.strokeStyle = "rgba(255,255,255,0.2)";
+        ctx.lineWidth = Math.max(0.6, 1 / zoom);
+        ctx.strokeRect(dx, dy, tileW, tileH);
+
+        // Sorot kepingan yang dipilih
+        if (pos === selectedIdx) {
+          ctx.strokeStyle = "#f43f5e";
+          ctx.lineWidth = Math.max(2.5, 4 / zoom);
+          ctx.strokeRect(dx + 1, dy + 1, tileW - 2, tileH - 2);
+        }
+      }
+      ctx.restore();
+    }
+
+    function updateProgress() {
+      if (!tiles.length) return;
+      let correct = 0;
+      for (let i = 0; i < tiles.length; i++) if (tiles[i] === i) correct++;
+      const pct = Math.round((correct / tiles.length) * 100);
+      el("progressEl").textContent = pct + "%";
+      if (pct === 100) {
+        el("statusMsg").textContent = "🎉 Selamat! Kalian berhasil menyelesaikan puzzle ini bareng!";
+      }
+    }
+
+    function clampPan() {
+      const maxX = 0;
+      const maxY = 0;
+      const minX = canvas.width - canvas.width * zoom;
+      const minY = canvas.height - canvas.height * zoom;
+      panX = Math.max(minX, Math.min(maxX, panX));
+      panY = Math.max(minY, Math.min(maxY, panY));
+    }
+
+    function setZoom(next) {
+      zoom = Math.max(1, Math.min(4, next));
+      clampPan();
+      el("zoomLabel").textContent = zoom.toFixed(1) + "×";
+      renderPuzzle();
+    }
+
+    el("zoomInBtn").addEventListener("click", () => setZoom(zoom + 0.5));
+    el("zoomOutBtn").addEventListener("click", () => setZoom(zoom - 0.5));
+    el("resetViewBtn").addEventListener("click", () => { zoom = 1; panX = 0; panY = 0; setZoom(1); });
+
+    // Interaksi Tap (Tukar Kepingan) vs Drag (Pan)
+    canvas.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      dragMoved = false;
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!isDragging || zoom <= 1) return;
+      const rect = canvas.getBoundingClientRect();
+      const dx = (e.clientX - startX) * (canvas.width / rect.width);
+      const dy = (e.clientY - startY) * (canvas.height / rect.height);
+      if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) dragMoved = true;
+      panX += dx;
+      panY += dy;
+      clampPan();
+      startX = e.clientX;
+      startY = e.clientY;
+      renderPuzzle();
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      if (dragMoved) return;
+
+      const rect = canvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) * (canvas.width / rect.width) - panX) / zoom;
+      const y = ((e.clientY - rect.top) * (canvas.height / rect.height) - panY) / zoom;
+      const col = Math.floor((x / canvas.width) * gridSize);
+      const row = Math.floor((y / canvas.height) * gridSize);
+      if (col < 0 || col >= gridSize || row < 0 || row >= gridSize) return;
+      const idx = row * gridSize + col;
+
+      if (selectedIdx === null) {
+        selectedIdx = idx;
+      } else if (selectedIdx === idx) {
+        selectedIdx = null;
+      } else {
+        const nextTiles = [...tiles];
+        [nextTiles[selectedIdx], nextTiles[idx]] = [nextTiles[idx], nextTiles[selectedIdx]];
+        selectedIdx = null;
+        if (roomRef) {
+          roomRef.child("game").update({ tiles: nextTiles, moves: moveCount + 1 });
+        }
+      }
+      renderPuzzle();
+    });
+
+    // =========================================================================
+    // 9. TIGA MODE PREVIEW GAMBAR (Medium / Hard 5mnt / Super Hard 1x)
+    // =========================================================================
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function updatePreviewBadge() {
+      if (previewMode === "unlimited") {
+        el("previewBadge").textContent = "Medium · Bebas lihat";
+        el("previewBtn").disabled = false;
+        el("previewBtn").textContent = "👁 Lihat Gambar";
+      } else if (previewMode === "timer_300") {
+        el("previewBadge").textContent = `Hard · Sisa ${formatTime(previewSecondsLeft)}`;
+        el("previewBtn").disabled = previewSecondsLeft <= 0;
+        el("previewBtn").textContent = previewSecondsLeft > 0 ? `👁 Lihat (${formatTime(previewSecondsLeft)})` : "🔒 Jatah Habis";
+      } else {
+        el("previewBadge").textContent = previewOnceUsed ? "Super Hard · Terkunci" : "Super Hard · 1× Lihat";
+        el("previewBtn").disabled = previewOnceUsed;
+        el("previewBtn").textContent = previewOnceUsed ? "🔒 Sudah Dipakai" : "👁 Intip 1× (10 dtk)";
+      }
+    }
+
+    el("previewBtn").addEventListener("click", () => {
+      if (previewMode === "timer_300" && previewSecondsLeft <= 0) return;
+      if (previewMode === "once" && previewOnceUsed) return;
+
+      el("previewOverlay").classList.remove("hidden");
+      clearInterval(previewInterval);
+
+      if (previewMode === "unlimited") {
+        el("previewTimerText").textContent = "Mode Medium: Bebas melihat gambar kapan saja.";
+      } else if (previewMode === "timer_300") {
+        el("previewTimerText").textContent = `Sisa jatah room: ${formatTime(previewSecondsLeft)}`;
+        previewInterval = setInterval(() => {
+          previewSecondsLeft = Math.max(0, previewSecondsLeft - 1);
+          el("previewTimerText").textContent = `Sisa jatah room: ${formatTime(previewSecondsLeft)}`;
+          if (roomRef) roomRef.child("game/previewLeft").set(previewSecondsLeft);
+          if (previewSecondsLeft <= 0) closePreview();
+        }, 1000);
+      } else if (previewMode === "once") {
+        let s = 10;
+        if (roomRef) roomRef.child("game/onceUsed").set(true);
+        el("previewTimerText").textContent = `Hanya 1× lihat! Menutup dalam ${s} detik...`;
+        previewInterval = setInterval(() => {
+          s--;
+          el("previewTimerText").textContent = `Hanya 1× lihat! Menutup dalam ${s} detik...`;
+          if (s <= 0) closePreview();
+        }, 1000);
+      }
+    });
+
+    function closePreview() {
+      clearInterval(previewInterval);
+      el("previewOverlay").classList.add("hidden");
+      updatePreviewBadge();
+    }
+    el("closePreviewBtn").addEventListener("click", closePreview);
+  </script>
+</body>
+</html>
