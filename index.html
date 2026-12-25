@@ -3,27 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Puzzle Berdua — Dark Glass Edition</title>
+  <title>Puzzle Berdua — Isekai Aurora</title>
 
   <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <!-- PeerJS untuk Live Mic & Streaming Lagu HP (WebRTC Peer-to-Peer) -->
+  <!-- PeerJS untuk Live Mic & Streaming Lagu HP (WebRTC) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <style>
     :root {
-      --bg-1: #070910;
-      --bg-2: #101426;
-      --glass: rgba(255, 255, 255, 0.06);
+      --bg: #050714;
+      --glass: rgba(16, 20, 44, 0.52);
       --glass-strong: rgba(255, 255, 255, 0.12);
-      --border: rgba(255, 255, 255, 0.13);
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #818cf8;
-      --accent-2: #c084fc;
+      --border: rgba(167, 139, 250, 0.28);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --cyan: #38bdf8;
+      --violet: #a78bfa;
+      --emerald: #34d399;
       --rose: #fb7185;
-      --success: #34d399;
       --radius: 20px;
     }
 
@@ -34,74 +33,116 @@
       min-height: 100vh;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
-      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
-      padding: 16px;
+      background:
+        radial-gradient(ellipse at 20% 0%, rgba(56, 189, 248, 0.22), transparent 55%),
+        radial-gradient(ellipse at 85% 15%, rgba(167, 139, 250, 0.26), transparent 50%),
+        radial-gradient(ellipse at 50% 100%, rgba(52, 211, 153, 0.16), transparent 55%),
+        var(--bg);
+      padding: 14px;
       display: flex;
       justify-content: center;
-      align-items: flex-start;
       overflow-x: hidden;
       position: relative;
     }
 
-    /* Ambient Aurora Bergerak Halus di Belakang */
-    .aurora {
+    /* Layer Aurora Berjalan */
+    .aurora-wrap {
       position: fixed;
       inset: 0;
-      z-index: -1;
+      z-index: -2;
       overflow: hidden;
       pointer-events: none;
     }
-    .blob {
+    .aurora-band {
       position: absolute;
-      width: 340px;
-      height: 340px;
+      width: 160%;
+      height: 46%;
+      left: -30%;
+      filter: blur(55px);
+      opacity: 0.45;
       border-radius: 50%;
-      filter: blur(85px);
-      opacity: 0.28;
-      animation: drift 16s ease-in-out infinite alternate;
+      animation: auroraFlow 14s ease-in-out infinite alternate;
     }
-    .blob.b1 { background: #6366f1; top: -80px; left: -60px; }
-    .blob.b2 { background: #a855f7; bottom: -90px; right: -50px; animation-delay: -5s; }
-    .blob.b3 { background: #ec4899; top: 45%; left: 35%; width: 240px; height: 240px; opacity: 0.16; animation-delay: -10s; }
-
-    @keyframes drift {
-      0% { transform: translate(0, 0) scale(1); }
-      50% { transform: translate(35px, -25px) scale(1.12); }
-      100% { transform: translate(-25px, 30px) scale(0.95); }
+    .a1 {
+      top: -12%;
+      background: linear-gradient(90deg, rgba(56,189,248,0.1), rgba(52,211,153,0.55), rgba(167,139,250,0.45), rgba(56,189,248,0.1));
+      transform: rotate(-8deg);
+    }
+    .a2 {
+      top: 22%;
+      background: linear-gradient(90deg, rgba(168,85,247,0.1), rgba(236,72,153,0.4), rgba(56,189,248,0.45), rgba(168,85,247,0.1));
+      animation-duration: 18s;
+      animation-delay: -6s;
+      transform: rotate(7deg);
+    }
+    .a3 {
+      bottom: -15%;
+      background: linear-gradient(90deg, rgba(52,211,153,0.1), rgba(99,102,241,0.5), rgba(56,189,248,0.35), rgba(52,211,153,0.1));
+      animation-duration: 16s;
+      animation-delay: -10s;
+    }
+    @keyframes auroraFlow {
+      0% { transform: translateX(-8%) translateY(0) scaleY(1) rotate(-6deg); }
+      50% { transform: translateX(8%) translateY(20px) scaleY(1.22) rotate(4deg); }
+      100% { transform: translateX(-4%) translateY(-12px) scaleY(0.92) rotate(-3deg); }
     }
 
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
+    /* Kanvas Partikel Mana / Bintang Isekai */
+    #manaCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+      pointer-events: none;
     }
 
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
     @keyframes pulse {
-      0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+      0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.65); }
       50% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
     }
 
     .app {
       width: 100%;
-      max-width: 520px;
+      max-width: 500px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      padding-bottom: 40px;
-      animation: fadeUp 0.45s ease;
+      gap: 12px;
+      padding-bottom: 30px;
+    }
+
+    .view {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeIn 0.35s ease;
     }
 
     .glass {
       background: var(--glass);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 16px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
+      padding: 15px;
+      box-shadow:
+        0 12px 32px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
 
     h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.02em; }
-    .subtitle { margin: 4px 0 0; font-size: 0.84rem; color: var(--muted); }
+    .brand {
+      background: linear-gradient(90deg, #e0f2fe, #c4b5fd, #a7f3d0);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-size: 1.35rem;
+    }
+    .subtitle { margin: 3px 0 0; font-size: 0.82rem; color: var(--muted); }
     .hidden { display: none !important; }
 
     .row { display: flex; gap: 8px; align-items: center; }
@@ -110,11 +151,12 @@
 
     label {
       display: block;
-      font-size: 0.74rem;
-      color: var(--muted);
+      font-size: 0.72rem;
+      color: #c4b5fd;
       margin: 10px 0 5px;
       text-transform: uppercase;
       letter-spacing: 0.06em;
+      font-weight: 600;
     }
 
     input, select, button {
@@ -122,37 +164,38 @@
       font-size: 0.9rem;
       color: var(--text);
       border-radius: 12px;
-      border: 1px solid var(--border);
-      background: rgba(12, 16, 30, 0.72);
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      background: rgba(10, 14, 34, 0.72);
       padding: 10px 12px;
       outline: none;
     }
     input, select { width: 100%; }
-    input:focus, select:focus { border-color: var(--accent); }
+    select:focus, input:focus { border-color: var(--cyan); }
 
     button {
       cursor: pointer;
       font-weight: 600;
       background: var(--glass-strong);
-      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
+      transition: transform 0.12s ease, box-shadow 0.2s ease, background 0.18s ease;
     }
     button:active { transform: scale(0.96); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
-    .btn-primary {
-      background: linear-gradient(135deg, var(--accent), var(--accent-2));
-      border-color: transparent;
+    .btn-portal {
+      background: linear-gradient(135deg, #06b6d4, #6366f1, #a855f7);
+      border-color: rgba(255, 255, 255, 0.25);
       color: #fff;
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
     }
     .btn-danger {
       background: rgba(251, 113, 133, 0.18);
-      border-color: rgba(251, 113, 133, 0.4);
+      border-color: rgba(251, 113, 133, 0.45);
       color: #fecdd3;
     }
     .btn-sm { padding: 7px 11px; font-size: 0.78rem; border-radius: 10px; }
     .btn-active {
-      background: rgba(52, 211, 153, 0.22);
-      border-color: var(--success);
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--emerald);
       color: #d1fae5;
       animation: pulse 2s infinite;
     }
@@ -165,15 +208,25 @@
       padding: 5px 10px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.08);
-      border: 1px solid var(--border);
+      border: 1px solid rgba(167, 139, 250, 0.28);
     }
     .dot {
       width: 8px; height: 8px; border-radius: 50%;
-      background: var(--muted);
+      background: #64748b;
     }
     .dot.on {
-      background: var(--success);
+      background: var(--emerald);
       animation: pulse 2.2s infinite;
+    }
+
+    .code-display {
+      font-size: 1.55rem;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      background: linear-gradient(90deg, #fff, #c4b5fd);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
 
     .player-pill {
@@ -181,10 +234,10 @@
       align-items: center;
       gap: 6px;
       font-size: 0.78rem;
-      padding: 6px 10px;
+      padding: 6px 11px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(167, 139, 250, 0.22);
     }
 
     .canvas-wrap {
@@ -193,45 +246,18 @@
       aspect-ratio: 1 / 1;
       border-radius: 14px;
       overflow: hidden;
-      border: 1px solid var(--border);
-      background: #06080f;
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      background: #04060f;
       touch-action: none;
+      box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.6);
     }
-    canvas { display: block; width: 100%; height: 100%; }
+    #puzzleCanvas { display: block; width: 100%; height: 100%; }
 
-    .preview-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      background: rgba(6, 8, 15, 0.88);
-      backdrop-filter: blur(14px);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 20px;
-      animation: fadeUp 0.25s ease;
-    }
-    .preview-card {
-      width: 100%;
-      max-width: 420px;
-      text-align: center;
-    }
-    .preview-card img {
-      width: 100%;
-      aspect-ratio: 1 / 1;
-      object-fit: cover;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      margin: 12px 0;
-    }
-
-    .status-bar { font-size: 0.8rem; color: var(--muted); text-align: center; }
     .file-btn {
       position: relative;
       overflow: hidden;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
       gap: 6px;
       cursor: pointer;
     }
@@ -241,59 +267,87 @@
       opacity: 0;
       cursor: pointer;
     }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(5, 7, 20, 0.88);
+      backdrop-filter: blur(14px);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 18px;
+      animation: fadeIn 0.22s ease;
+    }
+    .modal-card { width: 100%; max-width: 410px; text-align: center; }
+    .modal-card img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      margin: 12px 0;
+    }
+
+    .status-bar { font-size: 0.8rem; color: var(--muted); text-align: center; min-height: 18px; }
   </style>
 </head>
 <body>
-  <div class="aurora">
-    <div class="blob b1"></div>
-    <div class="blob b2"></div>
-    <div class="blob b3"></div>
+  <!-- Latar Aurora & Partikel Mana Isekai -->
+  <div class="aurora-wrap">
+    <div class="aurora-band a1"></div>
+    <div class="aurora-band a2"></div>
+    <div class="aurora-band a3"></div>
   </div>
+  <canvas id="manaCanvas"></canvas>
 
   <div class="app">
 
-    <!-- HEADER -->
-    <div class="glass row between">
+    <!-- HEADER RINGKAS -->
+    <div class="glass row between" style="padding: 12px 15px;">
       <div>
-        <h1>Puzzle Berdua</h1>
-        <p class="subtitle">Dark Glass · Live Mic · Musik HP</p>
+        <h1 class="brand">✦ Puzzle Berdua</h1>
+        <p class="subtitle">Isekai Aurora · Live Mic</p>
       </div>
-      <div class="badge"><span id="connDot" class="dot"></span><span id="connText">Menyambung...</span></div>
+      <div class="row">
+        <button id="micBtn" class="btn-sm">🎤 Mic</button>
+        <div class="badge"><span id="connDot" class="dot"></span><span id="connText">Sync</span></div>
+      </div>
     </div>
 
-    <!-- ROOM & ARENA (Langsung masuk otomatis via link ?room=KODE) -->
-    <section id="roomView" style="display:flex; flex-direction:column; gap:14px;">
+    <!-- Audio Elements -->
+    <audio id="remoteMicAudio" autoplay playsinline></audio>
+    <audio id="remoteMusicAudio" autoplay playsinline></audio>
+    <audio id="localMusicPlayer" loop></audio>
 
-      <!-- Info Room, Salin Link & Mic -->
+    <!-- ===================================================== -->
+    <!-- HALAMAN 1: LOBBY / RUANGAN                            -->
+    <!-- ===================================================== -->
+    <section id="lobbyView" class="view">
+
       <div class="glass">
         <div class="row between">
           <div>
-            <span class="subtitle">Kode Room Otomatis</span>
-            <div id="roomCodeLabel" style="font-size:1.35rem; font-weight:800; letter-spacing:0.14em;">------</div>
+            <span class="subtitle">Kode Room</span>
+            <div id="roomCodeLabel" class="code-display">------</div>
           </div>
           <div class="row">
-            <button id="copyLinkBtn" class="btn-sm btn-primary">🔗 Salin Link</button>
-            <button id="micBtn" class="btn-sm">🎤 Mic</button>
+            <button id="copyLinkBtn" class="btn-sm btn-portal">🔗 Salin Link</button>
+            <button id="newRoomBtn" class="btn-sm btn-danger">Baru</button>
           </div>
         </div>
-
-        <div class="row between wrap" style="margin-top:12px;">
-          <div class="row">
-            <span class="player-pill"><span id="p1Dot" class="dot"></span><span id="p1Status">P1: -</span></span>
-            <span class="player-pill"><span id="p2Dot" class="dot"></span><span id="p2Status">P2: Menunggu...</span></span>
-          </div>
-          <button id="newRoomBtn" class="btn-sm btn-danger">Room Baru</button>
+        <div class="row wrap" style="margin-top: 12px;">
+          <span class="player-pill"><span id="p1Dot" class="dot"></span><span id="p1Status">P1: -</span></span>
+          <span class="player-pill"><span id="p2Dot" class="dot"></span><span id="p2Status">P2: Menunggu...</span></span>
         </div>
-
-        <audio id="remoteMicAudio" autoplay playsinline></audio>
-        <audio id="remoteMusicAudio" autoplay playsinline></audio>
       </div>
 
-      <!-- Kontrol Musik Langsung dari HP Player 1 -->
+      <!-- Panel Musik dari HP -->
       <div class="glass">
         <div class="row between">
-          <h3 style="font-size:0.95rem;">🎵 Musik dari HP</h3>
-          <span id="musicRoleBadge" class="badge">Sinkron P1</span>
+          <h3 style="font-size:0.95rem;">🎵 Musik Room</h3>
+          <span id="musicRoleBadge" class="badge">Kontrol P1</span>
         </div>
 
         <div id="p1MusicControls" class="hidden" style="margin-top:10px;">
@@ -302,27 +356,22 @@
               📁 Pilih Lagu dari HP
               <input id="localMusicInput" type="file" accept="audio/*" />
             </label>
-            <button id="toggleMusicBtn" class="btn-sm btn-primary" disabled>Play</button>
+            <button id="toggleMusicBtn" class="btn-sm btn-portal" disabled>Play</button>
           </div>
-          <p id="p1TrackLabel" class="subtitle" style="margin-top:6px;">Belum ada lagu dipilih. File dari HP akan dialirkan ke pasangan lewat PeerJS.</p>
+          <p id="p1TrackLabel" class="subtitle" style="margin-top:6px;">Pilih lagu lokal dari HP untuk dialirkan ke pasangan.</p>
         </div>
 
         <div id="p2MusicNotice" class="hidden" style="margin-top:10px;">
           <div class="row between">
-            <span id="p2TrackName" class="subtitle">Menunggu Player 1 memutar lagu...</span>
+            <span id="p2TrackName" class="subtitle">Menunggu P1 memilih lagu...</span>
             <button id="unlockAudioBtn" class="btn-sm">Aktifkan Suara</button>
           </div>
         </div>
-        <audio id="localMusicPlayer" loop></audio>
       </div>
 
       <!-- Pengaturan Puzzle -->
       <div class="glass">
-        <div class="row between">
-          <h3 style="font-size:0.95rem;">🧩 Pengaturan Puzzle</h3>
-          <span id="previewBadge" class="badge">Mode: -</span>
-        </div>
-
+        <h3 style="font-size:0.95rem;">✦ Pilih Tantangan</h3>
         <div id="setupControls">
           <div class="row">
             <div style="flex:1;">
@@ -330,7 +379,7 @@
               <select id="catSelect">
                 <option value="anime">Anime Populer</option>
                 <option value="ibukota">Potret Ibukota</option>
-                <option value="kasih_sayang">Epic Moment: Kasih Sayang</option>
+                <option value="kasih_sayang">Kasih Sayang</option>
                 <option value="hewan">Hewan</option>
               </select>
             </div>
@@ -344,68 +393,127 @@
             <div style="flex:1;">
               <label for="gridSelect">Ukuran Grid</label>
               <select id="gridSelect">
-                <option value="6">6×6 (36 keping)</option>
-                <option value="8">8×8 (64 keping)</option>
-                <option value="10" selected>10×10 (100 keping)</option>
-                <option value="15">15×15 (225 keping)</option>
-                <option value="20">20×20 (400 keping)</option>
+                <option value="6">6×6 (36)</option>
+                <option value="8">8×8 (64)</option>
+                <option value="10" selected>10×10 (100)</option>
+                <option value="15">15×15 (225)</option>
+                <option value="20">20×20 (400)</option>
               </select>
             </div>
             <div style="flex:1;">
-              <label for="modeSelect">Mode Lihat Gambar</label>
+              <label for="modeSelect">Mode Preview</label>
               <select id="modeSelect">
-                <option value="unlimited">Medium (Bebas lihat)</option>
-                <option value="timer_300">Hard (Total 5 menit)</option>
-                <option value="once">Super Hard (1× lihat)</option>
+                <option value="unlimited">Medium (Bebas)</option>
+                <option value="timer_300">Hard (5 menit)</option>
+                <option value="once">Super Hard (1×)</option>
               </select>
             </div>
           </div>
 
-          <button id="startGameBtn" class="btn-primary" style="width:100%; margin-top:12px;">Mulai / Acak Ulang Puzzle</button>
+          <button id="startGameBtn" class="btn-portal" style="width:100%; margin-top:14px; padding:12px;">✨ Masuk ke Arena Puzzle</button>
         </div>
+        <p id="p2WaitText" class="subtitle hidden" style="margin-top:10px; text-align:center;">
+          Menunggu Player 1 menekan tombol <b>Masuk ke Arena Puzzle</b>...
+        </p>
       </div>
 
-      <!-- Arena Puzzle -->
-      <div class="glass">
-        <div class="row between" style="margin-bottom:10px;">
-          <div style="font-size:0.82rem;">
-            Langkah: <strong id="movesEl">0</strong> · Selesai: <strong id="progressEl">0%</strong>
-          </div>
-          <button id="previewBtn" class="btn-sm btn-primary">👁 Lihat Gambar</button>
-        </div>
+    </section>
 
+    <!-- ===================================================== -->
+    <!-- HALAMAN 2: ARENA PUZZLE (Fokus Penuh)                 -->
+    <!-- ===================================================== -->
+    <section id="gameView" class="view hidden">
+
+      <div class="glass row between" style="padding: 10px 13px;">
+        <button id="backLobbyBtn" class="btn-sm">← Lobby</button>
+        <div style="font-size:0.82rem;">
+          Langkah: <strong id="movesEl">0</strong> · <strong id="progressEl" style="color:var(--emerald);">0%</strong>
+        </div>
+        <button id="previewBtn" class="btn-sm btn-portal">👁 Lihat</button>
+      </div>
+
+      <div class="glass" style="padding: 10px;">
         <div class="canvas-wrap" id="canvasWrap">
           <canvas id="puzzleCanvas"></canvas>
         </div>
 
-        <div class="row between wrap" style="margin-top:10px;">
+        <div class="row between wrap" style="margin-top: 10px;">
           <div class="row">
             <button id="zoomOutBtn" class="btn-sm">−</button>
-            <span id="zoomLabel" style="font-size:0.82rem; min-width:44px; text-align:center;">1.0×</span>
+            <span id="zoomLabel" style="font-size:0.8rem; min-width:40px; text-align:center;">1.0×</span>
             <button id="zoomInBtn" class="btn-sm">+</button>
             <button id="resetViewBtn" class="btn-sm">Reset</button>
           </div>
-          <span class="subtitle" style="margin:0;">Tap 2 keping untuk tukar</span>
+          <span id="previewBadge" class="badge">Medium</span>
         </div>
       </div>
 
       <p id="statusMsg" class="status-bar"></p>
     </section>
+
   </div>
 
   <!-- MODAL PREVIEW GAMBAR -->
-  <div id="previewOverlay" class="preview-overlay hidden">
-    <div class="glass preview-card">
-      <h3>Preview Gambar Asli</h3>
+  <div id="previewOverlay" class="overlay hidden">
+    <div class="glass modal-card">
+      <h3>Gambar Asli</h3>
       <p id="previewTimerText" class="subtitle"></p>
       <img id="previewImg" alt="Preview Puzzle" />
-      <button id="closePreviewBtn" class="btn-primary" style="width:100%;">Tutup Preview</button>
+      <button id="closePreviewBtn" class="btn-portal" style="width:100%;">Tutup</button>
     </div>
   </div>
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI FIREBASE (Sudah terisi milikmu)
+    // 0. ANIMASI PARTIKEL MANA / BINTANG ISEKAI
+    // =========================================================================
+    (function initManaParticles() {
+      const c = document.getElementById("manaCanvas");
+      const g = c.getContext("2d");
+      let w, h, orbs = [];
+      const colors = ["rgba(56,189,248,", "rgba(167,139,250,", "rgba(52,211,153,", "rgba(251,113,133,"];
+
+      function resize() {
+        w = c.width = window.innerWidth;
+        h = c.height = window.innerHeight;
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      for (let i = 0; i < 42; i++) {
+        orbs.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: Math.random() * 2.4 + 0.8,
+          vy: Math.random() * 0.35 + 0.12,
+          vx: (Math.random() - 0.5) * 0.25,
+          a: Math.random() * 0.65 + 0.2,
+          col: colors[i % colors.length]
+        });
+      }
+
+      function tick() {
+        g.clearRect(0, 0, w, h);
+        for (const o of orbs) {
+          o.y -= o.vy;
+          o.x += o.vx;
+          if (o.y < -10) { o.y = h + 10; o.x = Math.random() * w; }
+          if (o.x < -10) o.x = w + 10;
+          if (o.x > w + 10) o.x = -10;
+          g.beginPath();
+          g.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+          g.fillStyle = `${o.col}${o.a})`;
+          g.shadowColor = `${o.col}0.9)`;
+          g.shadowBlur = 10;
+          g.fill();
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
+    // =========================================================================
+    // 1. KONFIGURASI FIREBASE
     // =========================================================================
     const firebaseConfig = {
       apiKey: "AIzaSyArE91I16fmZ9_BRIuk90g6ql8Es1rgicI",
@@ -422,27 +530,26 @@
     const el = (id) => document.getElementById(id);
 
     // =========================================================================
-    // 2. SFX RINGAN (Web Audio API — tanpa perlu file mp3 tambahan)
+    // 2. SFX RINGAN (Web Audio API)
     // =========================================================================
     let sfxCtx = null;
     function playSfx(type) {
       try {
         if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = sfxCtx.currentTime;
         const osc = sfxCtx.createOscillator();
         const gain = sfxCtx.createGain();
-        osc.connect(gain);
-        gain.connect(sfxCtx.destination);
-        const now = sfxCtx.currentTime;
+        osc.connect(gain); gain.connect(sfxCtx.destination);
         if (type === "tap") {
           osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(320, now + 0.06);
-          gain.gain.setValueAtTime(0.08, now);
+          osc.frequency.exponentialRampToValueAtTime(340, now + 0.06);
+          gain.gain.setValueAtTime(0.07, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
           osc.start(now); osc.stop(now + 0.07);
         } else if (type === "swap") {
           osc.frequency.setValueAtTime(420, now);
           osc.frequency.exponentialRampToValueAtTime(680, now + 0.09);
-          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.setValueAtTime(0.08, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
           osc.start(now); osc.stop(now + 0.1);
         } else if (type === "win") {
@@ -451,7 +558,7 @@
             const g = sfxCtx.createGain();
             o.connect(g); g.connect(sfxCtx.destination);
             o.frequency.value = f;
-            g.gain.setValueAtTime(0.08, now + i * 0.1);
+            g.gain.setValueAtTime(0.07, now + i * 0.1);
             g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.3);
             o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.32);
           });
@@ -460,9 +567,9 @@
     }
 
     // =========================================================================
-    // 3. KATALOG GAMBAR (Placeholder tajam — nanti tinggal ganti dengan file img/)
+    // 3. KATALOG GAMBAR
     // =========================================================================
-    function makePlaceholderArt(title, c1, c2, c3) {
+    function makeArt(title, c1, c2, c3) {
       const svg = `
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800">
           <defs>
@@ -484,62 +591,65 @@
 
     const IMAGE_CATALOG = {
       anime: [
-        { id: "vinland", title: "Vinland Saga", src: makePlaceholderArt("Vinland Saga", "#1e293b", "#334155", "#0f766e") },
-        { id: "bluebox", title: "Blue Box", src: makePlaceholderArt("Blue Box", "#0ea5e9", "#2563eb", "#1e1b4b") },
-        { id: "dressup", title: "My Dress-Up Darling", src: makePlaceholderArt("My Dress-Up Darling", "#ec4899", "#8b5cf6", "#1e1b4b") },
-        { id: "horimiya", title: "Horimiya", src: makePlaceholderArt("Horimiya", "#f97316", "#ec4899", "#312e81") },
-        { id: "fragrant", title: "The Fragrant Flower", src: makePlaceholderArt("Fragrant Flower", "#fb7185", "#a855f7", "#1e293b") },
-        { id: "affection", title: "A Sign of Affection", src: makePlaceholderArt("Sign of Affection", "#38bdf8", "#818cf8", "#312e81") },
-        { id: "kaguya", title: "Kaguya-sama", src: makePlaceholderArt("Kaguya-sama", "#dc2626", "#7f1d1d", "#09090b") },
-        { id: "rezero", title: "Re:Zero", src: makePlaceholderArt("Re:Zero", "#3b82f6", "#6366f1", "#1e1b4b") },
-        { id: "mushoku", title: "Mushoku Tensei", src: makePlaceholderArt("Mushoku Tensei", "#10b981", "#0284c7", "#172554") },
-        { id: "slime", title: "Tensura (Slime)", src: makePlaceholderArt("Tensura", "#06b6d4", "#3b82f6", "#0f172a") },
-        { id: "overlord", title: "Overlord", src: makePlaceholderArt("Overlord", "#4c1d95", "#991b1b", "#09090b") },
-        { id: "shieldhero", title: "Shield Hero", src: makePlaceholderArt("Shield Hero", "#16a34a", "#1e3a8a", "#0f172a") },
-        { id: "danmachi", title: "DanMachi", src: makePlaceholderArt("DanMachi", "#60a5fa", "#a855f7", "#1e1b4b") },
-        { id: "deathnote", title: "Death Note", src: makePlaceholderArt("Death Note", "#1f2937", "#7f1d1d", "#030712") },
-        { id: "monster", title: "Monster", src: makePlaceholderArt("Monster", "#334155", "#0f172a", "#020617") },
-        { id: "erased", title: "Erased", src: makePlaceholderArt("Erased", "#1d4ed8", "#0f172a", "#020617") },
-        { id: "parasyte", title: "Parasyte", src: makePlaceholderArt("Parasyte", "#059669", "#1f2937", "#030712") }
+        { id: "vinland", title: "Vinland Saga", src: makeArt("Vinland Saga", "#1e293b", "#334155", "#0f766e") },
+        { id: "bluebox", title: "Blue Box", src: makeArt("Blue Box", "#0ea5e9", "#2563eb", "#1e1b4b") },
+        { id: "dressup", title: "My Dress-Up Darling", src: makeArt("My Dress-Up Darling", "#ec4899", "#8b5cf6", "#1e1b4b") },
+        { id: "horimiya", title: "Horimiya", src: makeArt("Horimiya", "#f97316", "#ec4899", "#312e81") },
+        { id: "fragrant", title: "The Fragrant Flower", src: makeArt("Fragrant Flower", "#fb7185", "#a855f7", "#1e293b") },
+        { id: "affection", title: "A Sign of Affection", src: makeArt("Sign of Affection", "#38bdf8", "#818cf8", "#312e81") },
+        { id: "kaguya", title: "Kaguya-sama", src: makeArt("Kaguya-sama", "#dc2626", "#7f1d1d", "#09090b") },
+        { id: "rezero", title: "Re:Zero", src: makeArt("Re:Zero", "#3b82f6", "#6366f1", "#1e1b4b") },
+        { id: "mushoku", title: "Mushoku Tensei", src: makeArt("Mushoku Tensei", "#10b981", "#0284c7", "#172554") },
+        { id: "slime", title: "Tensura (Slime)", src: makeArt("Tensura", "#06b6d4", "#3b82f6", "#0f172a") },
+        { id: "overlord", title: "Overlord", src: makeArt("Overlord", "#4c1d95", "#991b1b", "#09090b") },
+        { id: "shieldhero", title: "Shield Hero", src: makeArt("Shield Hero", "#16a34a", "#1e3a8a", "#0f172a") },
+        { id: "danmachi", title: "DanMachi", src: makeArt("DanMachi", "#60a5fa", "#a855f7", "#1e1b4b") },
+        { id: "deathnote", title: "Death Note", src: makeArt("Death Note", "#1f2937", "#7f1d1d", "#030712") },
+        { id: "monster", title: "Monster", src: makeArt("Monster", "#334155", "#0f172a", "#020617") },
+        { id: "erased", title: "Erased", src: makeArt("Erased", "#1d4ed8", "#0f172a", "#020617") },
+        { id: "parasyte", title: "Parasyte", src: makeArt("Parasyte", "#059669", "#1f2937", "#030712") }
       ],
       ibukota: [
-        { id: "tokyo", title: "Tokyo Malam", src: makePlaceholderArt("Tokyo Night", "#1e1b4b", "#db2777", "#0f172a") },
-        { id: "seoul", title: "Seoul Skyline", src: makePlaceholderArt("Seoul Skyline", "#0f172a", "#3b82f6", "#7c3aed") },
-        { id: "paris", title: "Paris Senja", src: makePlaceholderArt("Paris Dusk", "#fb923c", "#9333ea", "#0f172a") }
+        { id: "tokyo", title: "Tokyo Malam", src: makeArt("Tokyo Night", "#1e1b4b", "#db2777", "#0f172a") },
+        { id: "seoul", title: "Seoul Skyline", src: makeArt("Seoul Skyline", "#0f172a", "#3b82f6", "#7c3aed") },
+        { id: "paris", title: "Paris Senja", src: makeArt("Paris Dusk", "#fb923c", "#9333ea", "#0f172a") }
       ],
       kasih_sayang: [
-        { id: "rain_hug", title: "Pelukan di Bawah Hujan", src: makePlaceholderArt("Pelukan Hujan", "#0f172a", "#4f46e5", "#be123c") },
-        { id: "lantern", title: "Lampu Lampion Malam", src: makePlaceholderArt("Lampion Malam", "#f59e0b", "#b45309", "#1e1b4b") },
-        { id: "golden", title: "Siluet Golden Hour", src: makePlaceholderArt("Golden Hour", "#fb7185", "#f97316", "#312e81") }
+        { id: "rain_hug", title: "Pelukan di Bawah Hujan", src: makeArt("Pelukan Hujan", "#0f172a", "#4f46e5", "#be123c") },
+        { id: "lantern", title: "Lampu Lampion Malam", src: makeArt("Lampion Malam", "#f59e0b", "#b45309", "#1e1b4b") },
+        { id: "golden", title: "Siluet Golden Hour", src: makeArt("Golden Hour", "#fb7185", "#f97316", "#312e81") }
       ],
       hewan: [
-        { id: "cat", title: "Kucing Close-Up", src: makePlaceholderArt("Kucing", "#78350f", "#d97706", "#1c1917") },
-        { id: "owl", title: "Burung Hantu Malam", src: makePlaceholderArt("Burung Hantu", "#1e293b", "#475569", "#0f172a") }
+        { id: "cat", title: "Kucing Close-Up", src: makeArt("Kucing", "#78350f", "#d97706", "#1c1917") },
+        { id: "owl", title: "Burung Hantu Malam", src: makeArt("Burung Hantu", "#1e293b", "#475569", "#0f172a") }
       ]
     };
 
     function populateImages() {
-      const cat = el("catSelect").value;
-      const list = IMAGE_CATALOG[cat] || [];
+      const list = IMAGE_CATALOG[el("catSelect").value] || [];
       el("imgSelect").innerHTML = list.map(i => `<option value="${i.id}">${i.title}</option>`).join("");
     }
     el("catSelect").addEventListener("change", populateImages);
     populateImages();
 
     // =========================================================================
-    // 4. AUTO-ROOM DARI LINK (?room=KODE)
+    // 4. NAVIGASI LAYAR (TERPISAH: LOBBY vs ARENA)
     // =========================================================================
-    let roomCode = null;
-    let role = null; // "p1" | "p2"
-    let roomRef = null;
+    function showView(name) {
+      el("lobbyView").classList.toggle("hidden", name !== "lobby");
+      el("gameView").classList.toggle("hidden", name !== "game");
+      if (name === "game") setTimeout(resizeCanvas, 60);
+    }
+
+    // =========================================================================
+    // 5. AUTO-ROOM DARI LINK (?room=KODE)
+    // =========================================================================
+    let roomCode = null, role = null, roomRef = null;
 
     function genRoomCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      let out = "";
-      for (let i = 0; i < 6; i++) out += chars[Math.floor(Math.random() * chars.length)];
-      return out;
+      return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
     }
-
     function shuffledArray(n) {
       const arr = Array.from({ length: n }, (_, i) => i);
       for (let i = arr.length - 1; i > 0; i--) {
@@ -550,37 +660,28 @@
     }
 
     async function autoEnterRoom() {
-      const params = new URLSearchParams(window.location.search);
-      const urlCode = (params.get("room") || "").trim().toUpperCase();
-
+      const urlCode = (new URLSearchParams(window.location.search).get("room") || "").trim().toUpperCase();
       if (urlCode) {
         const ref = db.ref("puzzleRooms/" + urlCode);
         const snap = await ref.once("value");
         if (snap.exists()) {
           const data = snap.val();
-          roomCode = urlCode;
-          roomRef = ref;
-          if (!data.players || !data.players.p2 || !data.players.p2.online) {
-            role = "p2";
-            await roomRef.child("players/p2").set({ name: "Player 2", online: true });
-          } else {
-            role = "p1";
-            await roomRef.child("players/p1").set({ name: "Player 1", online: true });
-          }
+          roomCode = urlCode; roomRef = ref;
+          role = (!data.players || !data.players.p2 || !data.players.p2.online) ? "p2" : "p1";
+          await roomRef.child(`players/${role}`).set({ name: role === "p1" ? "Player 1" : "Player 2", online: true });
           setupRoomUI();
           return;
         }
       }
 
-      // Buat room baru otomatis oleh sistem
       roomCode = genRoomCode();
       role = "p1";
       roomRef = db.ref("puzzleRooms/" + roomCode);
-      const newUrl = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
-      window.history.replaceState({}, "", newUrl);
+      window.history.replaceState({}, "", `${window.location.origin}${window.location.pathname}?room=${roomCode}`);
 
       await roomRef.set({
         createdAt: firebase.database.ServerValue.TIMESTAMP,
+        view: "lobby",
         players: { p1: { name: "Player 1", online: true } },
         music: { title: "", playing: false },
         game: {
@@ -594,7 +695,6 @@
           onceUsed: false
         }
       });
-
       setupRoomUI();
     }
 
@@ -605,11 +705,13 @@
 
       if (role === "p1") {
         el("p1MusicControls").classList.remove("hidden");
-        el("musicRoleBadge").textContent = "Kontrol Kamu (P1)";
+        el("musicRoleBadge").textContent = "Kontrol P1";
       } else {
         el("p2MusicNotice").classList.remove("hidden");
         el("musicRoleBadge").textContent = "Dari HP P1";
-        el("setupControls").querySelectorAll("select, button").forEach(n => n.disabled = true);
+        el("setupControls").classList.add("hidden");
+        el("p2WaitText").classList.remove("hidden");
+        el("backLobbyBtn").disabled = true;
       }
 
       roomRef.child(`players/${role}/online`).onDisconnect().set(false);
@@ -621,61 +723,53 @@
       const link = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
       try {
         await navigator.clipboard.writeText(link);
-        el("copyLinkBtn").textContent = "✓ Link Disalin!";
+        el("copyLinkBtn").textContent = "✓ Disalin!";
         setTimeout(() => el("copyLinkBtn").textContent = "🔗 Salin Link", 2000);
-      } catch {
-        prompt("Salin link ini untuk pasanganmu:", link);
-      }
+      } catch { prompt("Salin link ini:", link); }
     });
 
     el("newRoomBtn").addEventListener("click", () => {
       window.location.href = `${window.location.origin}${window.location.pathname}`;
     });
 
+    el("backLobbyBtn").addEventListener("click", () => {
+      if (role === "p1" && roomRef) roomRef.child("view").set("lobby");
+    });
+
     // =========================================================================
-    // 5. PEERJS (LIVE MIC + STREAM LAGU LANGSUNG DARI HP P1)
+    // 6. PEERJS (LIVE MIC & MUSIK HP)
     // =========================================================================
-    let peer = null;
-    let micStream = null;
-    let micCall = null;
-    let micOn = false;
-    let musicStream = null;
-    let musicCall = null;
+    let peer = null, micStream = null, micCall = null, micOn = false;
+    let musicStream = null, musicCall = null;
     const localMusicPlayer = el("localMusicPlayer");
 
     function initPeer() {
       peer = new Peer(`pzl-${roomCode}-${role}`);
-
       peer.on("call", async (call) => {
-        const meta = call.metadata || {};
-        if (meta.type === "music") {
+        if ((call.metadata || {}).type === "music") {
           call.answer();
-          call.on("stream", (remoteStream) => {
-            el("remoteMusicAudio").srcObject = remoteStream;
+          call.on("stream", (s) => {
+            el("remoteMusicAudio").srcObject = s;
             el("remoteMusicAudio").play().catch(() => {});
           });
         } else {
           if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           call.answer(micStream);
-          call.on("stream", (remoteStream) => {
-            el("remoteMicAudio").srcObject = remoteStream;
-          });
+          call.on("stream", (s) => { el("remoteMicAudio").srcObject = s; });
           micCall = call;
         }
       });
     }
 
-    // Live Mic Toggle
     el("micBtn").addEventListener("click", async () => {
       try {
         if (!micOn) {
           if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
           micStream.getAudioTracks().forEach(t => t.enabled = true);
           micOn = true;
-          el("micBtn").textContent = "🎤 Mic On";
+          el("micBtn").textContent = "🎤 On";
           el("micBtn").classList.add("btn-active");
           localMusicPlayer.volume = 0.2;
-
           const targetId = `pzl-${roomCode}-${role === "p1" ? "p2" : "p1"}`;
           if (peer && !micCall) {
             const call = peer.call(targetId, micStream, { metadata: { type: "mic" } });
@@ -692,22 +786,26 @@
           localMusicPlayer.volume = 0.7;
         }
       } catch {
-        el("statusMsg").textContent = "Izin mikrofon ditolak atau tidak tersedia.";
+        el("statusMsg").textContent = "Izin mikrofon ditolak.";
       }
     });
 
-    // Musik Lokal dari HP Player 1 → dialirkan ke Player 2 via PeerJS
     el("localMusicInput").addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file || role !== "p1") return;
-      const objUrl = URL.createObjectURL(file);
-      localMusicPlayer.src = objUrl;
+      localMusicPlayer.src = URL.createObjectURL(file);
       localMusicPlayer.volume = micOn ? 0.2 : 0.7;
       el("p1TrackLabel").textContent = `Lagu: ${file.name}`;
       el("toggleMusicBtn").disabled = false;
       localMusicPlayer.play().then(() => {
         el("toggleMusicBtn").textContent = "Pause";
-        streamLocalMusicToP2(file.name);
+        roomRef.child("music").set({ title: file.name, playing: true });
+        const captureFn = localMusicPlayer.captureStream || localMusicPlayer.mozCaptureStream;
+        if (captureFn && peer) {
+          musicStream = captureFn.call(localMusicPlayer);
+          if (musicCall) musicCall.close();
+          musicCall = peer.call(`pzl-${roomCode}-p2`, musicStream, { metadata: { type: "music" } });
+        }
       }).catch(() => {});
     });
 
@@ -724,35 +822,26 @@
       }
     });
 
-    function streamLocalMusicToP2(trackName) {
-      roomRef.child("music").set({ title: trackName, playing: true });
-      const captureFn = localMusicPlayer.captureStream || localMusicPlayer.mozCaptureStream;
-      if (captureFn && peer) {
-        musicStream = captureFn.call(localMusicPlayer);
-        const targetId = `pzl-${roomCode}-p2`;
-        if (musicCall) musicCall.close();
-        musicCall = peer.call(targetId, musicStream, { metadata: { type: "music" } });
-      }
-    }
-
     el("unlockAudioBtn").addEventListener("click", () => {
       el("remoteMusicAudio").play().catch(() => {});
-      el("unlockAudioBtn").textContent = "Suara Aktif ✓";
+      el("unlockAudioBtn").textContent = "Aktif ✓";
       el("unlockAudioBtn").disabled = true;
     });
 
     // =========================================================================
-    // 6. SINKRONISASI FIREBASE
+    // 7. SINKRONISASI FIREBASE
     // =========================================================================
     let currentCat = "", currentImgId = "";
-    const canvas = el("puzzleCanvas");
-    const ctx = canvas.getContext("2d");
-    let sourceImg = new Image();
-    let gridSize = 10, tiles = [], selectedIdx = null, moveCount = 0;
+    const canvas = el("puzzleCanvas"), ctx = canvas.getContext("2d");
+    let sourceImg = new Image(), gridSize = 10, tiles = [], selectedIdx = null, moveCount = 0;
     let zoom = 1, panX = 0, panY = 0, isDragging = false, dragMoved = false, startX = 0, startY = 0;
     let previewMode = "unlimited", previewSecondsLeft = 300, previewOnceUsed = false, previewInterval = null;
 
     function listenRoom() {
+      roomRef.child("view").on("value", (snap) => {
+        showView(snap.val() === "game" ? "game" : "lobby");
+      });
+
       roomRef.child("players").on("value", (snap) => {
         const p = snap.val() || {};
         el("p1Status").textContent = p.p1 ? `P1: ${p.p1.name}` : "P1: -";
@@ -765,8 +854,8 @@
         const m = snap.val();
         if (!m || role !== "p2") return;
         el("p2TrackName").textContent = m.title
-          ? (m.playing ? `Sedang diputar: ${m.title}` : `Jeda: ${m.title}`)
-          : "Menunggu Player 1 memilih lagu...";
+          ? (m.playing ? `Diputar: ${m.title}` : `Jeda: ${m.title}`)
+          : "Menunggu P1 memilih lagu...";
       });
 
       roomRef.child("game").on("value", (snap) => {
@@ -800,15 +889,18 @@
     el("startGameBtn").addEventListener("click", () => {
       if (role !== "p1") return;
       const g = parseInt(el("gridSelect").value, 10);
-      roomRef.child("game").set({
-        cat: el("catSelect").value,
-        imgId: el("imgSelect").value,
-        grid: g,
-        mode: el("modeSelect").value,
-        tiles: shuffledArray(g * g),
-        moves: 0,
-        previewLeft: 300,
-        onceUsed: false
+      roomRef.update({
+        view: "game",
+        game: {
+          cat: el("catSelect").value,
+          imgId: el("imgSelect").value,
+          grid: g,
+          mode: el("modeSelect").value,
+          tiles: shuffledArray(g * g),
+          moves: 0,
+          previewLeft: 300,
+          onceUsed: false
+        }
       });
       zoom = 1; panX = 0; panY = 0;
       el("zoomLabel").textContent = "1.0×";
@@ -816,17 +908,17 @@
     });
 
     // =========================================================================
-    // 7. MESIN PUZZLE + ZOOM & PAN
+    // 8. MESIN PUZZLE + ZOOM & PAN
     // =========================================================================
     function resizeCanvas() {
       const rect = el("canvasWrap").getBoundingClientRect();
+      if (!rect.width) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.max(300, Math.floor(rect.width * dpr));
       canvas.height = Math.max(300, Math.floor(rect.height * dpr));
       renderPuzzle();
     }
     window.addEventListener("resize", resizeCanvas);
-    setTimeout(resizeCanvas, 120);
 
     function renderPuzzle() {
       const w = canvas.width, h = canvas.height;
@@ -854,7 +946,7 @@
         ctx.strokeRect(dx, dy, tileW, tileH);
 
         if (pos === selectedIdx) {
-          ctx.strokeStyle = "#fb7185";
+          ctx.strokeStyle = "#38bdf8";
           ctx.lineWidth = Math.max(2.5, 4 / zoom);
           ctx.strokeRect(dx + 1, dy + 1, tileW - 2, tileH - 2);
         }
@@ -889,8 +981,7 @@
     el("resetViewBtn").addEventListener("click", () => { zoom = 1; panX = 0; panY = 0; setZoom(1); });
 
     canvas.addEventListener("pointerdown", (e) => {
-      isDragging = true; dragMoved = false;
-      startX = e.clientX; startY = e.clientY;
+      isDragging = true; dragMoved = false; startX = e.clientX; startY = e.clientY;
     });
     canvas.addEventListener("pointermove", (e) => {
       if (!isDragging || zoom <= 1) return;
@@ -898,15 +989,12 @@
       if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) dragMoved = true;
       panX += (e.clientX - startX) * (canvas.width / rect.width);
       panY += (e.clientY - startY) * (canvas.height / rect.height);
-      clampPan();
-      startX = e.clientX; startY = e.clientY;
-      renderPuzzle();
+      clampPan(); startX = e.clientX; startY = e.clientY; renderPuzzle();
     });
     canvas.addEventListener("pointerup", (e) => {
       if (!isDragging) return;
       isDragging = false;
       if (dragMoved) return;
-
       const rect = canvas.getBoundingClientRect();
       const x = ((e.clientX - rect.left) * (canvas.width / rect.width) - panX) / zoom;
       const y = ((e.clientY - rect.top) * (canvas.height / rect.height) - panY) / zoom;
@@ -914,41 +1002,38 @@
       const row = Math.floor((y / canvas.height) * gridSize);
       if (col < 0 || col >= gridSize || row < 0 || row >= gridSize) return;
       const idx = row * gridSize + col;
-
       if (selectedIdx === null) {
-        selectedIdx = idx;
-        playSfx("tap");
+        selectedIdx = idx; playSfx("tap");
       } else if (selectedIdx === idx) {
         selectedIdx = null;
       } else {
         const nextTiles = [...tiles];
         [nextTiles[selectedIdx], nextTiles[idx]] = [nextTiles[idx], nextTiles[selectedIdx]];
-        selectedIdx = null;
-        playSfx("swap");
+        selectedIdx = null; playSfx("swap");
         if (roomRef) roomRef.child("game").update({ tiles: nextTiles, moves: moveCount + 1 });
       }
       renderPuzzle();
     });
 
     // =========================================================================
-    // 8. MODE PREVIEW (Medium / Hard 5mnt / Super Hard 1x)
+    // 9. MODE PREVIEW
     // =========================================================================
     function formatTime(sec) {
       return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     }
     function updatePreviewBadge() {
       if (previewMode === "unlimited") {
-        el("previewBadge").textContent = "Medium · Bebas lihat";
+        el("previewBadge").textContent = "Medium · Bebas";
         el("previewBtn").disabled = false;
-        el("previewBtn").textContent = "👁 Lihat Gambar";
+        el("previewBtn").textContent = "👁 Lihat";
       } else if (previewMode === "timer_300") {
-        el("previewBadge").textContent = `Hard · Sisa ${formatTime(previewSecondsLeft)}`;
+        el("previewBadge").textContent = `Hard · ${formatTime(previewSecondsLeft)}`;
         el("previewBtn").disabled = previewSecondsLeft <= 0;
-        el("previewBtn").textContent = previewSecondsLeft > 0 ? `👁 Lihat (${formatTime(previewSecondsLeft)})` : "🔒 Jatah Habis";
+        el("previewBtn").textContent = previewSecondsLeft > 0 ? `👁 ${formatTime(previewSecondsLeft)}` : "🔒 Habis";
       } else {
-        el("previewBadge").textContent = previewOnceUsed ? "Super Hard · Terkunci" : "Super Hard · 1× Lihat";
+        el("previewBadge").textContent = previewOnceUsed ? "Super Hard · Terkunci" : "Super Hard · 1×";
         el("previewBtn").disabled = previewOnceUsed;
-        el("previewBtn").textContent = previewOnceUsed ? "🔒 Sudah Dipakai" : "👁 Intip 1× (10 dtk)";
+        el("previewBtn").textContent = previewOnceUsed ? "🔒 Terkunci" : "👁 Intip 1×";
       }
     }
 
@@ -959,12 +1044,12 @@
       clearInterval(previewInterval);
 
       if (previewMode === "unlimited") {
-        el("previewTimerText").textContent = "Mode Medium: Bebas melihat gambar kapan saja.";
+        el("previewTimerText").textContent = "Mode Medium: Bebas melihat gambar.";
       } else if (previewMode === "timer_300") {
-        el("previewTimerText").textContent = `Sisa jatah room: ${formatTime(previewSecondsLeft)}`;
+        el("previewTimerText").textContent = `Sisa jatah: ${formatTime(previewSecondsLeft)}`;
         previewInterval = setInterval(() => {
           previewSecondsLeft = Math.max(0, previewSecondsLeft - 1);
-          el("previewTimerText").textContent = `Sisa jatah room: ${formatTime(previewSecondsLeft)}`;
+          el("previewTimerText").textContent = `Sisa jatah: ${formatTime(previewSecondsLeft)}`;
           if (roomRef) roomRef.child("game/previewLeft").set(previewSecondsLeft);
           if (previewSecondsLeft <= 0) closePreview();
         }, 1000);
@@ -987,7 +1072,6 @@
     }
     el("closePreviewBtn").addEventListener("click", closePreview);
 
-    // Jalankan otomatis saat halaman dibuka
     autoEnterRoom();
   </script>
 </body>
