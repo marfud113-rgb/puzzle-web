@@ -316,10 +316,19 @@
       </div>
     </div>
 
-    <!-- Audio Elements -->
-    <audio id="remoteMicAudio" autoplay playsinline></audio>
-    <audio id="remoteMusicAudio" autoplay playsinline></audio>
-    <audio id="localMusicPlayer" loop></audio>
+            <div id="p1MusicControls" class="hidden" style="margin-top:10px;">
+          <div class="row wrap">
+            <label class="btn-sm file-btn" style="margin:0; text-transform:none; letter-spacing:0; background:var(--glass-strong); color:var(--text);">
+              📁 Pilih Lagu (Bisa Banyak)
+              <input id="localMusicInput" type="file" accept="audio/*" multiple />
+            </label>
+            <button id="toggleMusicBtn" class="btn-sm btn-portal" disabled>Play</button>
+            <button id="nextTrackBtn" class="btn-sm" disabled>⏭ Next</button>
+          </div>
+          <p id="p1TrackLabel" class="subtitle" style="margin-top:6px;">Belum ada lagu di Musik Anda.</p>
+          <div id="playlistBox" style="margin-top:8px; display:flex; flex-direction:column; gap:5px; max-height:140px; overflow-y:auto;"></div>
+        </div>
+        
 
     <!-- ===================================================== -->
     <!-- HALAMAN 1: LOBBY / RUANGAN                            -->
@@ -737,7 +746,7 @@
     });
 
     // =========================================================================
-    // 6. PEERJS (LIVE MIC & MUSIK HP)
+    // 6. localMusicInput & toggleMusicBtn
     // =========================================================================
     let peer = null, micStream = null, micCall = null, micOn = false;
     let musicStream = null, musicCall = null;
@@ -790,16 +799,33 @@
       }
     });
 
-    el("localMusicInput").addEventListener("change", (e) => {
-      const file = e.target.files[0];
-      if (!file || role !== "p1") return;
-      localMusicPlayer.src = URL.createObjectURL(file);
+        let myPlaylist = [];
+    let currentTrackIdx = -1;
+
+    function renderPlaylist() {
+      const box = el("playlistBox");
+      if (!myPlaylist.length) { box.innerHTML = ""; return; }
+      box.innerHTML = myPlaylist.map((t, i) => `
+        <button type="button" class="btn-sm" style="text-align:left; font-weight:${i === currentTrackIdx ? '700' : '500'}; border-color:${i === currentTrackIdx ? 'var(--cyan)' : 'rgba(167,139,250,0.2)'};" onclick="playTrackAt(${i})">
+          ${i === currentTrackIdx ? "▶ " : `${i + 1}. `}${t.name.replace(/\.[^/.]+$/, "")}
+        </button>
+      `).join("");
+    }
+
+    function playTrackAt(idx) {
+      if (!myPlaylist.length || role !== "p1") return;
+      currentTrackIdx = (idx + myPlaylist.length) % myPlaylist.length;
+      const track = myPlaylist[currentTrackIdx];
+      localMusicPlayer.src = track.url;
       localMusicPlayer.volume = micOn ? 0.2 : 0.7;
-      el("p1TrackLabel").textContent = `Lagu: ${file.name}`;
+      el("p1TrackLabel").textContent = `Memutar (${currentTrackIdx + 1}/${myPlaylist.length}): ${track.name}`;
       el("toggleMusicBtn").disabled = false;
+      el("nextTrackBtn").disabled = myPlaylist.length < 2;
+      renderPlaylist();
+
       localMusicPlayer.play().then(() => {
         el("toggleMusicBtn").textContent = "Pause";
-        roomRef.child("music").set({ title: file.name, playing: true });
+        roomRef.child("music").set({ title: track.name, playing: true });
         const captureFn = localMusicPlayer.captureStream || localMusicPlayer.mozCaptureStream;
         if (captureFn && peer) {
           musicStream = captureFn.call(localMusicPlayer);
@@ -807,9 +833,39 @@
           musicCall = peer.call(`pzl-${roomCode}-p2`, musicStream, { metadata: { type: "music" } });
         }
       }).catch(() => {});
+    }
+
+    el("localMusicInput").addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length || role !== "p1") return;
+      files.forEach(f => myPlaylist.push({ name: f.name, url: URL.createObjectURL(f) }));
+      if (currentTrackIdx === -1) playTrackAt(0);
+      else {
+        el("nextTrackBtn").disabled = myPlaylist.length < 2;
+        renderPlaylist();
+      }
     });
 
     el("toggleMusicBtn").addEventListener("click", () => {
+      if (role !== "p1" || currentTrackIdx === -1) return;
+      if (localMusicPlayer.paused) {
+        localMusicPlayer.play();
+        el("toggleMusicBtn").textContent = "Pause";
+        roomRef.child("music/playing").set(true);
+      } else {
+        localMusicPlayer.pause();
+        el("toggleMusicBtn").textContent = "Play";
+        roomRef.child("music/playing").set(false);
+      }
+    });
+
+    el("nextTrackBtn").addEventListener("click", () => playTrackAt(currentTrackIdx + 1));
+
+    // Otomatis ganti ke lagu berikutnya saat lagu selesai
+    localMusicPlayer.addEventListener("ended", () => {
+      if (myPlaylist.length > 0) playTrackAt(currentTrackIdx + 1);
+    });
+
       if (role !== "p1") return;
       if (localMusicPlayer.paused) {
         localMusicPlayer.play();
