@@ -316,19 +316,10 @@
       </div>
     </div>
 
-            <div id="p1MusicControls" class="hidden" style="margin-top:10px;">
-          <div class="row wrap">
-            <label class="btn-sm file-btn" style="margin:0; text-transform:none; letter-spacing:0; background:var(--glass-strong); color:var(--text);">
-              📁 Pilih Lagu (Bisa Banyak)
-              <input id="localMusicInput" type="file" accept="audio/*" multiple />
-            </label>
-            <button id="toggleMusicBtn" class="btn-sm btn-portal" disabled>Play</button>
-            <button id="nextTrackBtn" class="btn-sm" disabled>⏭ Next</button>
-          </div>
-          <p id="p1TrackLabel" class="subtitle" style="margin-top:6px;">Belum ada lagu di Musik Anda.</p>
-          <div id="playlistBox" style="margin-top:8px; display:flex; flex-direction:column; gap:5px; max-height:140px; overflow-y:auto;"></div>
-        </div>
-        
+    <!-- Audio Elements (tanpa loop agar auto-next playlist berjalan) -->
+    <audio id="remoteMicAudio" autoplay playsinline></audio>
+    <audio id="remoteMusicAudio" autoplay playsinline></audio>
+    <audio id="localMusicPlayer"></audio>
 
     <!-- ===================================================== -->
     <!-- HALAMAN 1: LOBBY / RUANGAN                            -->
@@ -352,22 +343,24 @@
         </div>
       </div>
 
-      <!-- Panel Musik dari HP -->
+      <!-- Panel Musik Anda (Multi-file + Auto-Next) -->
       <div class="glass">
         <div class="row between">
-          <h3 style="font-size:0.95rem;">🎵 Musik Room</h3>
+          <h3 style="font-size:0.95rem;">🎵 Musik Anda</h3>
           <span id="musicRoleBadge" class="badge">Kontrol P1</span>
         </div>
 
         <div id="p1MusicControls" class="hidden" style="margin-top:10px;">
           <div class="row wrap">
             <label class="btn-sm file-btn" style="margin:0; text-transform:none; letter-spacing:0; background:var(--glass-strong); color:var(--text);">
-              📁 Pilih Lagu dari HP
-              <input id="localMusicInput" type="file" accept="audio/*" />
+              📁 Pilih Lagu (Bisa Banyak)
+              <input id="localMusicInput" type="file" accept="audio/*" multiple />
             </label>
             <button id="toggleMusicBtn" class="btn-sm btn-portal" disabled>Play</button>
+            <button id="nextTrackBtn" class="btn-sm" disabled>⏭ Next</button>
           </div>
-          <p id="p1TrackLabel" class="subtitle" style="margin-top:6px;">Pilih lagu lokal dari HP untuk dialirkan ke pasangan.</p>
+          <p id="p1TrackLabel" class="subtitle" style="margin-top:6px;">Belum ada lagu di Musik Anda.</p>
+          <div id="playlistBox" style="margin-top:8px; display:flex; flex-direction:column; gap:5px; max-height:140px; overflow-y:auto;"></div>
         </div>
 
         <div id="p2MusicNotice" class="hidden" style="margin-top:10px;">
@@ -746,11 +739,13 @@
     });
 
     // =========================================================================
-    // 6. localMusicInput & toggleMusicBtn
+    // 6. PEERJS (LIVE MIC & MUSIK ANDA AUTO-NEXT)
     // =========================================================================
     let peer = null, micStream = null, micCall = null, micOn = false;
     let musicStream = null, musicCall = null;
     const localMusicPlayer = el("localMusicPlayer");
+    let myPlaylist = [];
+    let currentTrackIdx = -1;
 
     function initPeer() {
       peer = new Peer(`pzl-${roomCode}-${role}`);
@@ -798,9 +793,6 @@
         el("statusMsg").textContent = "Izin mikrofon ditolak.";
       }
     });
-
-        let myPlaylist = [];
-    let currentTrackIdx = -1;
 
     function renderPlaylist() {
       const box = el("playlistBox");
@@ -864,18 +856,6 @@
     // Otomatis ganti ke lagu berikutnya saat lagu selesai
     localMusicPlayer.addEventListener("ended", () => {
       if (myPlaylist.length > 0) playTrackAt(currentTrackIdx + 1);
-    });
-
-      if (role !== "p1") return;
-      if (localMusicPlayer.paused) {
-        localMusicPlayer.play();
-        el("toggleMusicBtn").textContent = "Pause";
-        roomRef.child("music/playing").set(true);
-      } else {
-        localMusicPlayer.pause();
-        el("toggleMusicBtn").textContent = "Play";
-        roomRef.child("music/playing").set(false);
-      }
     });
 
     el("unlockAudioBtn").addEventListener("click", () => {
