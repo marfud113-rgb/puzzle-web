@@ -5,26 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Puzzle Berdua — Dark Glass Edition</title>
 
-  <!-- Firebase Compat SDK (Ringan & stabil untuk single-file HTML) -->
+  <!-- Firebase Compat SDK -->
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-  <!-- PeerJS untuk Live Mic WebRTC (Peer-to-Peer, anti-delay) -->
+  <!-- PeerJS untuk Live Mic & Streaming Lagu HP (WebRTC Peer-to-Peer) -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 
   <style>
     :root {
-      --bg-1: #090b12;
-      --bg-2: #121629;
+      --bg-1: #070910;
+      --bg-2: #101426;
       --glass: rgba(255, 255, 255, 0.06);
-      --glass-strong: rgba(255, 255, 255, 0.11);
-      --border: rgba(255, 255, 255, 0.12);
+      --glass-strong: rgba(255, 255, 255, 0.12);
+      --border: rgba(255, 255, 255, 0.13);
       --text: #f1f5f9;
       --muted: #94a3b8;
       --accent: #818cf8;
       --accent-2: #c084fc;
-      --danger: #fb7185;
+      --rose: #fb7185;
       --success: #34d399;
-      --radius: 18px;
+      --radius: 20px;
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -34,14 +34,50 @@
       min-height: 100vh;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       color: var(--text);
-      background:
-        radial-gradient(circle at 15% 15%, rgba(129, 140, 248, 0.18), transparent 40%),
-        radial-gradient(circle at 85% 80%, rgba(192, 132, 252, 0.15), transparent 42%),
-        linear-gradient(160deg, var(--bg-1), var(--bg-2));
+      background: linear-gradient(160deg, var(--bg-1), var(--bg-2));
       padding: 16px;
       display: flex;
       justify-content: center;
       align-items: flex-start;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient Aurora Bergerak Halus di Belakang */
+    .aurora {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .blob {
+      position: absolute;
+      width: 340px;
+      height: 340px;
+      border-radius: 50%;
+      filter: blur(85px);
+      opacity: 0.28;
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+    .blob.b1 { background: #6366f1; top: -80px; left: -60px; }
+    .blob.b2 { background: #a855f7; bottom: -90px; right: -50px; animation-delay: -5s; }
+    .blob.b3 { background: #ec4899; top: 45%; left: 35%; width: 240px; height: 240px; opacity: 0.16; animation-delay: -10s; }
+
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(35px, -25px) scale(1.12); }
+      100% { transform: translate(-25px, 30px) scale(0.95); }
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+      50% { box-shadow: 0 0 0 7px rgba(52, 211, 153, 0); }
     }
 
     .app {
@@ -50,22 +86,22 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
-      padding-bottom: 36px;
+      padding-bottom: 40px;
+      animation: fadeUp 0.45s ease;
     }
 
     .glass {
       background: var(--glass);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 16px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4);
     }
 
     h1, h2, h3 { margin: 0; font-weight: 700; letter-spacing: -0.02em; }
-    .subtitle { margin: 4px 0 0; font-size: 0.85rem; color: var(--muted); }
-
+    .subtitle { margin: 4px 0 0; font-size: 0.84rem; color: var(--muted); }
     .hidden { display: none !important; }
 
     .row { display: flex; gap: 8px; align-items: center; }
@@ -74,24 +110,23 @@
 
     label {
       display: block;
-      font-size: 0.78rem;
+      font-size: 0.74rem;
       color: var(--muted);
-      margin: 10px 0 6px;
+      margin: 10px 0 5px;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
     }
 
     input, select, button {
       font-family: inherit;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       color: var(--text);
       border-radius: 12px;
       border: 1px solid var(--border);
-      background: rgba(15, 23, 42, 0.65);
-      padding: 11px 13px;
+      background: rgba(12, 16, 30, 0.72);
+      padding: 10px 12px;
       outline: none;
     }
-
     input, select { width: 100%; }
     input:focus, select:focus { border-color: var(--accent); }
 
@@ -99,9 +134,9 @@
       cursor: pointer;
       font-weight: 600;
       background: var(--glass-strong);
-      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+      transition: transform 0.12s ease, background 0.18s ease, border-color 0.18s ease;
     }
-    button:active { transform: scale(0.97); }
+    button:active { transform: scale(0.96); }
     button:disabled { opacity: 0.45; cursor: not-allowed; }
 
     .btn-primary {
@@ -114,18 +149,19 @@
       border-color: rgba(251, 113, 133, 0.4);
       color: #fecdd3;
     }
-    .btn-sm { padding: 7px 11px; font-size: 0.8rem; border-radius: 10px; }
+    .btn-sm { padding: 7px 11px; font-size: 0.78rem; border-radius: 10px; }
     .btn-active {
-      background: rgba(129, 140, 248, 0.28);
-      border-color: var(--accent);
-      color: #fff;
+      background: rgba(52, 211, 153, 0.22);
+      border-color: var(--success);
+      color: #d1fae5;
+      animation: pulse 2s infinite;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 0.76rem;
+      font-size: 0.74rem;
       padding: 5px 10px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.08);
@@ -135,21 +171,22 @@
       width: 8px; height: 8px; border-radius: 50%;
       background: var(--muted);
     }
-    .dot.on { background: var(--success); box-shadow: 0 0 8px var(--success); }
-
-    .code-box {
-      font-size: 1.5rem;
-      font-weight: 800;
-      letter-spacing: 0.2em;
-      text-align: center;
-      padding: 10px;
-      border-radius: 12px;
-      background: rgba(0, 0, 0, 0.28);
-      border: 1px dashed var(--accent);
-      margin-top: 8px;
+    .dot.on {
+      background: var(--success);
+      animation: pulse 2.2s infinite;
     }
 
-    /* Area Kanvas Puzzle */
+    .player-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+    }
+
     .canvas-wrap {
       position: relative;
       width: 100%;
@@ -157,26 +194,22 @@
       border-radius: 14px;
       overflow: hidden;
       border: 1px solid var(--border);
-      background: #07090f;
+      background: #06080f;
       touch-action: none;
     }
-    canvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-    }
+    canvas { display: block; width: 100%; height: 100%; }
 
-    /* Modal Preview Gambar */
     .preview-overlay {
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: rgba(6, 8, 15, 0.86);
-      backdrop-filter: blur(12px);
+      background: rgba(6, 8, 15, 0.88);
+      backdrop-filter: blur(14px);
       display: flex;
       justify-content: center;
       align-items: center;
       padding: 20px;
+      animation: fadeUp 0.25s ease;
     }
     .preview-card {
       width: 100%;
@@ -192,103 +225,98 @@
       margin: 12px 0;
     }
 
-    .status-bar {
-      font-size: 0.8rem;
-      color: var(--muted);
-      text-align: center;
+    .status-bar { font-size: 0.8rem; color: var(--muted); text-align: center; }
+    .file-btn {
+      position: relative;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
     }
-    .divider {
-      height: 1px;
-      background: var(--border);
-      margin: 12px 0;
+    .file-btn input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
     }
   </style>
 </head>
 <body>
+  <div class="aurora">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+  </div>
+
   <div class="app">
 
     <!-- HEADER -->
     <div class="glass row between">
       <div>
         <h1>Puzzle Berdua</h1>
-        <p class="subtitle">Mode ekstrem 6×6 sampai 20×20 + Live Mic</p>
+        <p class="subtitle">Dark Glass · Live Mic · Musik HP</p>
       </div>
-      <div class="badge"><span id="connDot" class="dot"></span><span id="connText">Offline</span></div>
+      <div class="badge"><span id="connDot" class="dot"></span><span id="connText">Menyambung...</span></div>
     </div>
 
-    <!-- VIEW 1: LOBBY -->
-    <section id="lobbyView" class="glass">
-      <h2>Masuk Room (Maks. 2 Orang)</h2>
-      <p class="subtitle">Buat room baru sebagai Player 1, atau masukkan kode dari pasanganmu.</p>
+    <!-- ROOM & ARENA (Langsung masuk otomatis via link ?room=KODE) -->
+    <section id="roomView" style="display:flex; flex-direction:column; gap:14px;">
 
-      <label for="playerName">Nama Kamu</label>
-      <input id="playerName" type="text" placeholder="Contoh: Raka" maxlength="16" />
-
-      <div class="row" style="margin-top: 12px;">
-        <button id="createRoomBtn" class="btn-primary" style="flex:1;">Buat Room Baru</button>
-      </div>
-
-      <div class="divider"></div>
-
-      <label for="joinCode">Gabung Pakai Kode Room</label>
-      <div class="row">
-        <input id="joinCode" type="text" placeholder="6 huruf/angka" maxlength="6" style="text-transform:uppercase;" />
-        <button id="joinRoomBtn">Gabung</button>
-      </div>
-
-      <p id="lobbyError" class="subtitle" style="color: var(--danger); margin-top: 10px;"></p>
-    </section>
-
-    <!-- VIEW 2: ROOM & CONTROL PANEL -->
-    <section id="roomView" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
-
-      <!-- Info Room & Mic -->
+      <!-- Info Room, Salin Link & Mic -->
       <div class="glass">
         <div class="row between">
           <div>
-            <span class="subtitle">Kode Room</span>
-            <div id="roomCodeLabel" style="font-size:1.3rem; font-weight:800; letter-spacing:0.14em;">------</div>
+            <span class="subtitle">Kode Room Otomatis</span>
+            <div id="roomCodeLabel" style="font-size:1.35rem; font-weight:800; letter-spacing:0.14em;">------</div>
           </div>
           <div class="row">
-            <button id="micBtn" class="btn-sm">🎤 Mic Mati</button>
-            <button id="leaveRoomBtn" class="btn-sm btn-danger">Keluar</button>
+            <button id="copyLinkBtn" class="btn-sm btn-primary">🔗 Salin Link</button>
+            <button id="micBtn" class="btn-sm">🎤 Mic</button>
           </div>
         </div>
-        <div class="row between" style="margin-top:10px; font-size:0.82rem; color:var(--muted);">
-          <span id="p1Status">P1: -</span>
-          <span id="p2Status">P2: Menunggu...</span>
+
+        <div class="row between wrap" style="margin-top:12px;">
+          <div class="row">
+            <span class="player-pill"><span id="p1Dot" class="dot"></span><span id="p1Status">P1: -</span></span>
+            <span class="player-pill"><span id="p2Dot" class="dot"></span><span id="p2Status">P2: Menunggu...</span></span>
+          </div>
+          <button id="newRoomBtn" class="btn-sm btn-danger">Room Baru</button>
         </div>
-        <audio id="remoteAudio" autoplay playsinline></audio>
+
+        <audio id="remoteMicAudio" autoplay playsinline></audio>
+        <audio id="remoteMusicAudio" autoplay playsinline></audio>
       </div>
 
-      <!-- Kontrol Musik (Khusus Player 1) -->
+      <!-- Kontrol Musik Langsung dari HP Player 1 -->
       <div class="glass">
         <div class="row between">
-          <h3 style="font-size:0.95rem;">🎵 Musik Room</h3>
+          <h3 style="font-size:0.95rem;">🎵 Musik dari HP</h3>
           <span id="musicRoleBadge" class="badge">Sinkron P1</span>
         </div>
 
-        <div id="p1MusicControls" class="hidden" style="margin-top:8px;">
-          <div class="row">
-            <select id="trackSelect">
-              <!-- Ganti URL dengan file .mp3 di repo GitHub kamu -->
-              <option value="https://cdn.pixabay.com/download/audio/2022/05/27/audio_1808fbf07a.mp3?filename=lofi-study-112191.mp3">Lofi — Malam Tenang</option>
-              <option value="https://cdn.pixabay.com/download/audio/2022/10/25/audio_946b0939c8.mp3?filename=soft-rain-ambient-111154.mp3">Ambien — Hujan Lembut</option>
-            </select>
-            <button id="toggleMusicBtn" class="btn-sm btn-primary">Play</button>
+        <div id="p1MusicControls" class="hidden" style="margin-top:10px;">
+          <div class="row wrap">
+            <label class="btn-sm file-btn" style="margin:0; text-transform:none; letter-spacing:0; background:var(--glass-strong); color:var(--text);">
+              📁 Pilih Lagu dari HP
+              <input id="localMusicInput" type="file" accept="audio/*" />
+            </label>
+            <button id="toggleMusicBtn" class="btn-sm btn-primary" disabled>Play</button>
           </div>
+          <p id="p1TrackLabel" class="subtitle" style="margin-top:6px;">Belum ada lagu dipilih. File dari HP akan dialirkan ke pasangan lewat PeerJS.</p>
         </div>
 
-        <div id="p2MusicNotice" class="hidden" style="margin-top:8px;">
+        <div id="p2MusicNotice" class="hidden" style="margin-top:10px;">
           <div class="row between">
             <span id="p2TrackName" class="subtitle">Menunggu Player 1 memutar lagu...</span>
             <button id="unlockAudioBtn" class="btn-sm">Aktifkan Suara</button>
           </div>
         </div>
-        <audio id="bgMusic" preload="none" loop></audio>
+        <audio id="localMusicPlayer" loop></audio>
       </div>
 
-      <!-- Pengaturan Game (Bisa diatur Player 1, sinkron ke Player 2) -->
+      <!-- Pengaturan Puzzle -->
       <div class="glass">
         <div class="row between">
           <h3 style="font-size:0.95rem;">🧩 Pengaturan Puzzle</h3>
@@ -296,16 +324,21 @@
         </div>
 
         <div id="setupControls">
-          <label for="catSelect">Kategori Gambar</label>
-          <select id="catSelect">
-            <option value="anime">Anime Populer</option>
-            <option value="ibukota">Potret Ibukota</option>
-            <option value="kasih_sayang">Epic Moment: Kasih Sayang</option>
-            <option value="hewan">Hewan</option>
-          </select>
-
-          <label for="imgSelect">Pilih Gambar</label>
-          <select id="imgSelect"></select>
+          <div class="row">
+            <div style="flex:1;">
+              <label for="catSelect">Kategori</label>
+              <select id="catSelect">
+                <option value="anime">Anime Populer</option>
+                <option value="ibukota">Potret Ibukota</option>
+                <option value="kasih_sayang">Epic Moment: Kasih Sayang</option>
+                <option value="hewan">Hewan</option>
+              </select>
+            </div>
+            <div style="flex:1;">
+              <label for="imgSelect">Gambar</label>
+              <select id="imgSelect"></select>
+            </div>
+          </div>
 
           <div class="row">
             <div style="flex:1;">
@@ -363,7 +396,7 @@
   <!-- MODAL PREVIEW GAMBAR -->
   <div id="previewOverlay" class="preview-overlay hidden">
     <div class="glass preview-card">
-      <h3 id="previewTitle">Preview Gambar Asli</h3>
+      <h3>Preview Gambar Asli</h3>
       <p id="previewTimerText" class="subtitle"></p>
       <img id="previewImg" alt="Preview Puzzle" />
       <button id="closePreviewBtn" class="btn-primary" style="width:100%;">Tutup Preview</button>
@@ -372,9 +405,9 @@
 
   <script>
     // =========================================================================
-    // 1. KONFIGURASI FIREBASE (Ganti dengan firebaseConfig proyekmu sendiri)
+    // 1. KONFIGURASI FIREBASE (Sudah terisi milikmu)
     // =========================================================================
-        const firebaseConfig = {
+    const firebaseConfig = {
       apiKey: "AIzaSyArE91I16fmZ9_BRIuk90g6ql8Es1rgicI",
       authDomain: "malam-kita-ldr-8dae7.firebaseapp.com",
       databaseURL: "https://malam-kita-ldr-default-rtdb.asia-southeast1.firebasedatabase.app",
@@ -386,10 +419,48 @@
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
+    const el = (id) => document.getElementById(id);
 
     // =========================================================================
-    // 2. KATALOG GAMBAR (Nanti ganti `src` dengan path/URL gambar aslimu)
-    //    Sementara memakai generator SVG tajam agar langsung bisa dites offline
+    // 2. SFX RINGAN (Web Audio API — tanpa perlu file mp3 tambahan)
+    // =========================================================================
+    let sfxCtx = null;
+    function playSfx(type) {
+      try {
+        if (!sfxCtx) sfxCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = sfxCtx.createOscillator();
+        const gain = sfxCtx.createGain();
+        osc.connect(gain);
+        gain.connect(sfxCtx.destination);
+        const now = sfxCtx.currentTime;
+        if (type === "tap") {
+          osc.frequency.setValueAtTime(520, now);
+          osc.frequency.exponentialRampToValueAtTime(320, now + 0.06);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now); osc.stop(now + 0.07);
+        } else if (type === "swap") {
+          osc.frequency.setValueAtTime(420, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.09);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+          osc.start(now); osc.stop(now + 0.1);
+        } else if (type === "win") {
+          [523, 659, 784, 1046].forEach((f, i) => {
+            const o = sfxCtx.createOscillator();
+            const g = sfxCtx.createGain();
+            o.connect(g); g.connect(sfxCtx.destination);
+            o.frequency.value = f;
+            g.gain.setValueAtTime(0.08, now + i * 0.1);
+            g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.3);
+            o.start(now + i * 0.1); o.stop(now + i * 0.1 + 0.32);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. KATALOG GAMBAR (Placeholder tajam — nanti tinggal ganti dengan file img/)
     // =========================================================================
     function makePlaceholderArt(title, c1, c2, c3) {
       const svg = `
@@ -405,9 +476,7 @@
           <circle cx="620" cy="180" r="85" fill="rgba(255,255,255,0.22)"/>
           <path d="M0 540 Q200 410 400 520 T800 470 L800 800 L0 800 Z" fill="rgba(0,0,0,0.28)"/>
           <path d="M0 640 Q240 530 480 650 T800 580 L800 800 L0 800 Z" fill="rgba(0,0,0,0.42)"/>
-          <rect x="70" y="90" width="120" height="220" rx="8" fill="rgba(255,255,255,0.08)"/>
-          <rect x="210" y="150" width="90" height="160" rx="8" fill="rgba(255,255,255,0.06)"/>
-          <text x="400" y="720" text-anchor="middle" fill="rgba(255,255,255,0.9)"
+          <text x="400" y="720" text-anchor="middle" fill="rgba(255,255,255,0.92)"
                 font-family="sans-serif" font-size="38" font-weight="bold">${title}</text>
         </svg>`;
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
@@ -421,7 +490,7 @@
         { id: "horimiya", title: "Horimiya", src: makePlaceholderArt("Horimiya", "#f97316", "#ec4899", "#312e81") },
         { id: "fragrant", title: "The Fragrant Flower", src: makePlaceholderArt("Fragrant Flower", "#fb7185", "#a855f7", "#1e293b") },
         { id: "affection", title: "A Sign of Affection", src: makePlaceholderArt("Sign of Affection", "#38bdf8", "#818cf8", "#312e81") },
-        { id: "kaguya", title: "Kaguya-sama: Love Is War", src: makePlaceholderArt("Kaguya-sama", "#dc2626", "#7f1d1d", "#09090b") },
+        { id: "kaguya", title: "Kaguya-sama", src: makePlaceholderArt("Kaguya-sama", "#dc2626", "#7f1d1d", "#09090b") },
         { id: "rezero", title: "Re:Zero", src: makePlaceholderArt("Re:Zero", "#3b82f6", "#6366f1", "#1e1b4b") },
         { id: "mushoku", title: "Mushoku Tensei", src: makePlaceholderArt("Mushoku Tensei", "#10b981", "#0284c7", "#172554") },
         { id: "slime", title: "Tensura (Slime)", src: makePlaceholderArt("Tensura", "#06b6d4", "#3b82f6", "#0f172a") },
@@ -431,7 +500,7 @@
         { id: "deathnote", title: "Death Note", src: makePlaceholderArt("Death Note", "#1f2937", "#7f1d1d", "#030712") },
         { id: "monster", title: "Monster", src: makePlaceholderArt("Monster", "#334155", "#0f172a", "#020617") },
         { id: "erased", title: "Erased", src: makePlaceholderArt("Erased", "#1d4ed8", "#0f172a", "#020617") },
-        { id: "parasyte", title: "Parasyte: The Maxim", src: makePlaceholderArt("Parasyte", "#059669", "#1f2937", "#030712") }
+        { id: "parasyte", title: "Parasyte", src: makePlaceholderArt("Parasyte", "#059669", "#1f2937", "#030712") }
       ],
       ibukota: [
         { id: "tokyo", title: "Tokyo Malam", src: makePlaceholderArt("Tokyo Night", "#1e1b4b", "#db2777", "#0f172a") },
@@ -449,61 +518,20 @@
       ]
     };
 
+    function populateImages() {
+      const cat = el("catSelect").value;
+      const list = IMAGE_CATALOG[cat] || [];
+      el("imgSelect").innerHTML = list.map(i => `<option value="${i.id}">${i.title}</option>`).join("");
+    }
+    el("catSelect").addEventListener("change", populateImages);
+    populateImages();
+
     // =========================================================================
-    // 3. STATE APLIKASI
+    // 4. AUTO-ROOM DARI LINK (?room=KODE)
     // =========================================================================
     let roomCode = null;
     let role = null; // "p1" | "p2"
     let roomRef = null;
-    let myName = "";
-
-    // Puzzle state
-    const canvas = document.getElementById("puzzleCanvas");
-    const ctx = canvas.getContext("2d");
-    let sourceImg = new Image();
-    let gridSize = 10;
-    let tiles = [];
-    let selectedIdx = null;
-    let moveCount = 0;
-
-    // Zoom & Pan state
-    let zoom = 1;
-    let panX = 0;
-    let panY = 0;
-    let isDragging = false;
-    let dragMoved = false;
-    let startX = 0, startY = 0;
-
-    // Preview mode state
-    let previewMode = "unlimited"; // unlimited | timer_300 | once
-    let previewSecondsLeft = 300;
-    let previewOnceUsed = false;
-    let previewInterval = null;
-
-    // PeerJS Live Mic state
-    let peer = null;
-    let localStream = null;
-    let activeCall = null;
-    let micOn = false;
-
-    // Musik
-    const bgMusic = document.getElementById("bgMusic");
-    let audioUnlocked = false;
-
-    // =========================================================================
-    // 4. UTILITAS UI & CATALOG
-    // =========================================================================
-    const el = (id) => document.getElementById(id);
-
-    function populateImages() {
-      const cat = el("catSelect").value;
-      const list = IMAGE_CATALOG[cat] || [];
-      el("imgSelect").innerHTML = list.map(item =>
-        `<option value="${item.id}">${item.title}</option>`
-      ).join("");
-    }
-    el("catSelect").addEventListener("change", populateImages);
-    populateImages();
 
     function genRoomCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -512,135 +540,240 @@
       return out;
     }
 
-    function setConn(online, text) {
-      el("connDot").classList.toggle("on", online);
-      el("connText").textContent = text;
+    function shuffledArray(n) {
+      const arr = Array.from({ length: n }, (_, i) => i);
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+      return arr;
     }
 
-    // =========================================================================
-    // 5. LOBBY & ROOM FIREBASE (MAKSIMAL 2 PEMAIN)
-    // =========================================================================
-    el("createRoomBtn").addEventListener("click", async () => {
-      const name = el("playerName").value.trim() || "Player 1";
-      myName = name;
+    async function autoEnterRoom() {
+      const params = new URLSearchParams(window.location.search);
+      const urlCode = (params.get("room") || "").trim().toUpperCase();
+
+      if (urlCode) {
+        const ref = db.ref("puzzleRooms/" + urlCode);
+        const snap = await ref.once("value");
+        if (snap.exists()) {
+          const data = snap.val();
+          roomCode = urlCode;
+          roomRef = ref;
+          if (!data.players || !data.players.p2 || !data.players.p2.online) {
+            role = "p2";
+            await roomRef.child("players/p2").set({ name: "Player 2", online: true });
+          } else {
+            role = "p1";
+            await roomRef.child("players/p1").set({ name: "Player 1", online: true });
+          }
+          setupRoomUI();
+          return;
+        }
+      }
+
+      // Buat room baru otomatis oleh sistem
       roomCode = genRoomCode();
       role = "p1";
       roomRef = db.ref("puzzleRooms/" + roomCode);
-
-      const defaultCat = "anime";
-      const defaultImg = IMAGE_CATALOG[defaultCat][0].id;
-      const initTiles = shuffledArray(10 * 10);
+      const newUrl = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+      window.history.replaceState({}, "", newUrl);
 
       await roomRef.set({
         createdAt: firebase.database.ServerValue.TIMESTAMP,
-        players: { p1: { name, online: true } },
-        music: { url: el("trackSelect").value, playing: false, title: el("trackSelect").selectedOptions[0].text },
+        players: { p1: { name: "Player 1", online: true } },
+        music: { title: "", playing: false },
         game: {
-          cat: defaultCat,
-          imgId: defaultImg,
+          cat: "anime",
+          imgId: IMAGE_CATALOG.anime[0].id,
           grid: 10,
           mode: "unlimited",
-          tiles: initTiles,
+          tiles: shuffledArray(100),
           moves: 0,
           previewLeft: 300,
           onceUsed: false
         }
       });
 
-      enterRoom();
-    });
+      setupRoomUI();
+    }
 
-    el("joinRoomBtn").addEventListener("click", async () => {
-      const code = el("joinCode").value.trim().toUpperCase();
-      const name = el("playerName").value.trim() || "Player 2";
-      if (!code || code.length < 4) {
-        el("lobbyError").textContent = "Masukkan kode room yang valid.";
-        return;
-      }
-
-      const snap = await db.ref("puzzleRooms/" + code).once("value");
-      if (!snap.exists()) {
-        el("lobbyError").textContent = "Room tidak ditemukan.";
-        return;
-      }
-      const data = snap.val();
-      if (data.players && data.players.p2 && data.players.p2.online) {
-        el("lobbyError").textContent = "Room sudah penuh (maksimal 2 orang).";
-        return;
-      }
-
-      roomCode = code;
-      role = "p2";
-      myName = name;
-      roomRef = db.ref("puzzleRooms/" + roomCode);
-      await roomRef.child("players/p2").set({ name, online: true });
-      enterRoom();
-    });
-
-    function enterRoom() {
-      el("lobbyView").classList.add("hidden");
-      el("roomView").classList.remove("hidden");
+    function setupRoomUI() {
       el("roomCodeLabel").textContent = roomCode;
-      setConn(true, "Online");
+      el("connDot").classList.add("on");
+      el("connText").textContent = "Online";
 
-      // Setup hak kontrol musik
       if (role === "p1") {
         el("p1MusicControls").classList.remove("hidden");
         el("musicRoleBadge").textContent = "Kontrol Kamu (P1)";
       } else {
         el("p2MusicNotice").classList.remove("hidden");
-        el("musicRoleBadge").textContent = "Diatur P1";
+        el("musicRoleBadge").textContent = "Dari HP P1";
         el("setupControls").querySelectorAll("select, button").forEach(n => n.disabled = true);
       }
 
-      // Hapus status online saat disconnect
       roomRef.child(`players/${role}/online`).onDisconnect().set(false);
-
-      // Dengarkan perubahan room secara real-time
       listenRoom();
       initPeer();
     }
 
-    el("leaveRoomBtn").addEventListener("click", async () => {
-      if (roomRef && role) {
-        await roomRef.child(`players/${role}/online`).set(false);
-        roomRef.off();
+    el("copyLinkBtn").addEventListener("click", async () => {
+      const link = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+      try {
+        await navigator.clipboard.writeText(link);
+        el("copyLinkBtn").textContent = "✓ Link Disalin!";
+        setTimeout(() => el("copyLinkBtn").textContent = "🔗 Salin Link", 2000);
+      } catch {
+        prompt("Salin link ini untuk pasanganmu:", link);
       }
-      if (peer) { peer.destroy(); peer = null; }
-      if (localStream) { localStream.getTracks().forEach(t => t.stop()); localStream = null; }
-      bgMusic.pause();
-      location.reload();
     });
 
-    function listenRoom() {
-      // Status pemain
-      roomRef.child("players").on("value", (snap) => {
-        const p = snap.val() || {};
-        el("p1Status").textContent = p.p1 ? `P1: ${p.p1.name} ${p.p1.online ? "●" : "○"}` : "P1: -";
-        el("p2Status").textContent = p.p2 && p.p2.online ? `P2: ${p.p2.name} ●` : "P2: Menunggu...";
-      });
+    el("newRoomBtn").addEventListener("click", () => {
+      window.location.href = `${window.location.origin}${window.location.pathname}`;
+    });
 
-      // Sinkronisasi musik (Kontrol penuh Player 1)
-      roomRef.child("music").on("value", (snap) => {
-        const m = snap.val();
-        if (!m) return;
-        if (bgMusic.src !== m.url) bgMusic.src = m.url;
-        if (role === "p2") {
-          el("p2TrackName").textContent = m.playing ? `Diputar: ${m.title}` : `Jeda: ${m.title}`;
-          if (audioUnlocked) {
-            m.playing ? bgMusic.play().catch(() => {}) : bgMusic.pause();
-          }
+    // =========================================================================
+    // 5. PEERJS (LIVE MIC + STREAM LAGU LANGSUNG DARI HP P1)
+    // =========================================================================
+    let peer = null;
+    let micStream = null;
+    let micCall = null;
+    let micOn = false;
+    let musicStream = null;
+    let musicCall = null;
+    const localMusicPlayer = el("localMusicPlayer");
+
+    function initPeer() {
+      peer = new Peer(`pzl-${roomCode}-${role}`);
+
+      peer.on("call", async (call) => {
+        const meta = call.metadata || {};
+        if (meta.type === "music") {
+          call.answer();
+          call.on("stream", (remoteStream) => {
+            el("remoteMusicAudio").srcObject = remoteStream;
+            el("remoteMusicAudio").play().catch(() => {});
+          });
+        } else {
+          if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          call.answer(micStream);
+          call.on("stream", (remoteStream) => {
+            el("remoteMicAudio").srcObject = remoteStream;
+          });
+          micCall = call;
         }
       });
+    }
 
-      // Sinkronisasi game puzzle
+    // Live Mic Toggle
+    el("micBtn").addEventListener("click", async () => {
+      try {
+        if (!micOn) {
+          if (!micStream) micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          micStream.getAudioTracks().forEach(t => t.enabled = true);
+          micOn = true;
+          el("micBtn").textContent = "🎤 Mic On";
+          el("micBtn").classList.add("btn-active");
+          localMusicPlayer.volume = 0.2;
+
+          const targetId = `pzl-${roomCode}-${role === "p1" ? "p2" : "p1"}`;
+          if (peer && !micCall) {
+            const call = peer.call(targetId, micStream, { metadata: { type: "mic" } });
+            if (call) {
+              call.on("stream", (s) => { el("remoteMicAudio").srcObject = s; });
+              micCall = call;
+            }
+          }
+        } else {
+          if (micStream) micStream.getAudioTracks().forEach(t => t.enabled = false);
+          micOn = false;
+          el("micBtn").textContent = "🎤 Mic";
+          el("micBtn").classList.remove("btn-active");
+          localMusicPlayer.volume = 0.7;
+        }
+      } catch {
+        el("statusMsg").textContent = "Izin mikrofon ditolak atau tidak tersedia.";
+      }
+    });
+
+    // Musik Lokal dari HP Player 1 → dialirkan ke Player 2 via PeerJS
+    el("localMusicInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file || role !== "p1") return;
+      const objUrl = URL.createObjectURL(file);
+      localMusicPlayer.src = objUrl;
+      localMusicPlayer.volume = micOn ? 0.2 : 0.7;
+      el("p1TrackLabel").textContent = `Lagu: ${file.name}`;
+      el("toggleMusicBtn").disabled = false;
+      localMusicPlayer.play().then(() => {
+        el("toggleMusicBtn").textContent = "Pause";
+        streamLocalMusicToP2(file.name);
+      }).catch(() => {});
+    });
+
+    el("toggleMusicBtn").addEventListener("click", () => {
+      if (role !== "p1") return;
+      if (localMusicPlayer.paused) {
+        localMusicPlayer.play();
+        el("toggleMusicBtn").textContent = "Pause";
+        roomRef.child("music/playing").set(true);
+      } else {
+        localMusicPlayer.pause();
+        el("toggleMusicBtn").textContent = "Play";
+        roomRef.child("music/playing").set(false);
+      }
+    });
+
+    function streamLocalMusicToP2(trackName) {
+      roomRef.child("music").set({ title: trackName, playing: true });
+      const captureFn = localMusicPlayer.captureStream || localMusicPlayer.mozCaptureStream;
+      if (captureFn && peer) {
+        musicStream = captureFn.call(localMusicPlayer);
+        const targetId = `pzl-${roomCode}-p2`;
+        if (musicCall) musicCall.close();
+        musicCall = peer.call(targetId, musicStream, { metadata: { type: "music" } });
+      }
+    }
+
+    el("unlockAudioBtn").addEventListener("click", () => {
+      el("remoteMusicAudio").play().catch(() => {});
+      el("unlockAudioBtn").textContent = "Suara Aktif ✓";
+      el("unlockAudioBtn").disabled = true;
+    });
+
+    // =========================================================================
+    // 6. SINKRONISASI FIREBASE
+    // =========================================================================
+    let currentCat = "", currentImgId = "";
+    const canvas = el("puzzleCanvas");
+    const ctx = canvas.getContext("2d");
+    let sourceImg = new Image();
+    let gridSize = 10, tiles = [], selectedIdx = null, moveCount = 0;
+    let zoom = 1, panX = 0, panY = 0, isDragging = false, dragMoved = false, startX = 0, startY = 0;
+    let previewMode = "unlimited", previewSecondsLeft = 300, previewOnceUsed = false, previewInterval = null;
+
+    function listenRoom() {
+      roomRef.child("players").on("value", (snap) => {
+        const p = snap.val() || {};
+        el("p1Status").textContent = p.p1 ? `P1: ${p.p1.name}` : "P1: -";
+        el("p1Dot").classList.toggle("on", !!(p.p1 && p.p1.online));
+        el("p2Status").textContent = p.p2 && p.p2.online ? `P2: ${p.p2.name}` : "P2: Menunggu...";
+        el("p2Dot").classList.toggle("on", !!(p.p2 && p.p2.online));
+      });
+
+      roomRef.child("music").on("value", (snap) => {
+        const m = snap.val();
+        if (!m || role !== "p2") return;
+        el("p2TrackName").textContent = m.title
+          ? (m.playing ? `Sedang diputar: ${m.title}` : `Jeda: ${m.title}`)
+          : "Menunggu Player 1 memilih lagu...";
+      });
+
       roomRef.child("game").on("value", (snap) => {
         const g = snap.val();
         if (!g) return;
-
         const imgChanged = (g.cat !== currentCat || g.imgId !== currentImgId);
-        currentCat = g.cat;
-        currentImgId = g.imgId;
+        currentCat = g.cat; currentImgId = g.imgId;
         gridSize = g.grid || 10;
         previewMode = g.mode || "unlimited";
         previewSecondsLeft = typeof g.previewLeft === "number" ? g.previewLeft : 300;
@@ -664,113 +797,6 @@
       });
     }
 
-    let currentCat = "";
-    let currentImgId = "";
-
-    // =========================================================================
-    // 6. KONTROL MUSIK PLAYER 1
-    // =========================================================================
-    el("toggleMusicBtn").addEventListener("click", () => {
-      if (role !== "p1") return;
-      const url = el("trackSelect").value;
-      const title = el("trackSelect").selectedOptions[0].text;
-      const willPlay = bgMusic.paused;
-      if (bgMusic.src !== url) bgMusic.src = url;
-      if (willPlay) {
-        bgMusic.volume = micOn ? 0.18 : 0.65;
-        bgMusic.play().catch(() => {});
-        el("toggleMusicBtn").textContent = "Pause";
-      } else {
-        bgMusic.pause();
-        el("toggleMusicBtn").textContent = "Play";
-      }
-      roomRef.child("music").set({ url, title, playing: willPlay });
-    });
-
-    el("trackSelect").addEventListener("change", () => {
-      if (role !== "p1") return;
-      const url = el("trackSelect").value;
-      const title = el("trackSelect").selectedOptions[0].text;
-      bgMusic.src = url;
-      bgMusic.play().catch(() => {});
-      el("toggleMusicBtn").textContent = "Pause";
-      roomRef.child("music").set({ url, title, playing: true });
-    });
-
-    el("unlockAudioBtn").addEventListener("click", () => {
-      audioUnlocked = true;
-      bgMusic.volume = micOn ? 0.18 : 0.65;
-      bgMusic.play().catch(() => {});
-      el("unlockAudioBtn").textContent = "Suara Aktif ✓";
-      el("unlockAudioBtn").disabled = true;
-    });
-
-    // =========================================================================
-    // 7. LIVE MIC PEERJS (WebRTC Peer-to-Peer, 0% Kuota Firebase)
-    // =========================================================================
-    function initPeer() {
-      const myPeerId = `pzl-${roomCode}-${role}`;
-      peer = new Peer(myPeerId);
-
-      peer.on("call", async (call) => {
-        if (!localStream) {
-          localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        }
-        call.answer(localStream);
-        call.on("stream", (remoteStream) => {
-          el("remoteAudio").srcObject = remoteStream;
-        });
-        activeCall = call;
-      });
-    }
-
-    el("micBtn").addEventListener("click", async () => {
-      try {
-        if (!micOn) {
-          if (!localStream) {
-            localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          }
-          localStream.getAudioTracks().forEach(t => t.enabled = true);
-          micOn = true;
-          el("micBtn").textContent = "🎤 Mic Nyala";
-          el("micBtn").classList.add("btn-active");
-          bgMusic.volume = 0.18; // Audio ducking saat ngobrol
-
-          // Hubungi pasangan via PeerJS
-          const targetId = `pzl-${roomCode}-${role === "p1" ? "p2" : "p1"}`;
-          if (peer && !activeCall) {
-            const call = peer.call(targetId, localStream);
-            if (call) {
-              call.on("stream", (remoteStream) => {
-                el("remoteAudio").srcObject = remoteStream;
-              });
-              activeCall = call;
-            }
-          }
-        } else {
-          if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = false);
-          micOn = false;
-          el("micBtn").textContent = "🎤 Mic Mati";
-          el("micBtn").classList.remove("btn-active");
-          bgMusic.volume = 0.65;
-        }
-      } catch (err) {
-        el("statusMsg").textContent = "Izin mikrofon ditolak atau tidak tersedia di browser ini.";
-      }
-    });
-
-    // =========================================================================
-    // 8. MESIN GRID PUZZLE + ZOOM & PAN
-    // =========================================================================
-    function shuffledArray(n) {
-      const arr = Array.from({ length: n }, (_, i) => i);
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
-      }
-      return arr;
-    }
-
     el("startGameBtn").addEventListener("click", () => {
       if (role !== "p1") return;
       const g = parseInt(el("gridSelect").value, 10);
@@ -786,8 +812,12 @@
       });
       zoom = 1; panX = 0; panY = 0;
       el("zoomLabel").textContent = "1.0×";
+      playSfx("swap");
     });
 
+    // =========================================================================
+    // 7. MESIN PUZZLE + ZOOM & PAN
+    // =========================================================================
     function resizeCanvas() {
       const rect = el("canvasWrap").getBoundingClientRect();
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -799,8 +829,7 @@
     setTimeout(resizeCanvas, 120);
 
     function renderPuzzle() {
-      const w = canvas.width;
-      const h = canvas.height;
+      const w = canvas.width, h = canvas.height;
       ctx.clearRect(0, 0, w, h);
       if (!sourceImg.complete || !tiles.length) return;
 
@@ -808,12 +837,9 @@
       ctx.translate(panX, panY);
       ctx.scale(zoom, zoom);
 
-      const tileW = w / gridSize;
-      const tileH = h / gridSize;
-      const imgW = sourceImg.naturalWidth || 800;
-      const imgH = sourceImg.naturalHeight || 800;
-      const srcTileW = imgW / gridSize;
-      const srcTileH = imgH / gridSize;
+      const tileW = w / gridSize, tileH = h / gridSize;
+      const srcTileW = (sourceImg.naturalWidth || 800) / gridSize;
+      const srcTileH = (sourceImg.naturalHeight || 800) / gridSize;
 
       for (let pos = 0; pos < tiles.length; pos++) {
         const pieceIdx = tiles[pos];
@@ -823,15 +849,12 @@
         const dy = Math.floor(pos / gridSize) * tileH;
 
         ctx.drawImage(sourceImg, sx, sy, srcTileW, srcTileH, dx, dy, tileW, tileH);
-
-        // Garis tipis pemisah kepingan
         ctx.strokeStyle = "rgba(255,255,255,0.2)";
         ctx.lineWidth = Math.max(0.6, 1 / zoom);
         ctx.strokeRect(dx, dy, tileW, tileH);
 
-        // Sorot kepingan yang dipilih
         if (pos === selectedIdx) {
-          ctx.strokeStyle = "#f43f5e";
+          ctx.strokeStyle = "#fb7185";
           ctx.lineWidth = Math.max(2.5, 4 / zoom);
           ctx.strokeRect(dx + 1, dy + 1, tileW - 2, tileH - 2);
         }
@@ -846,52 +869,39 @@
       const pct = Math.round((correct / tiles.length) * 100);
       el("progressEl").textContent = pct + "%";
       if (pct === 100) {
-        el("statusMsg").textContent = "🎉 Selamat! Kalian berhasil menyelesaikan puzzle ini bareng!";
+        el("statusMsg").textContent = "🎉 Kalian berhasil menyelesaikan puzzle ini bareng!";
+        playSfx("win");
       }
     }
 
     function clampPan() {
-      const maxX = 0;
-      const maxY = 0;
-      const minX = canvas.width - canvas.width * zoom;
-      const minY = canvas.height - canvas.height * zoom;
-      panX = Math.max(minX, Math.min(maxX, panX));
-      panY = Math.max(minY, Math.min(maxY, panY));
+      panX = Math.max(canvas.width - canvas.width * zoom, Math.min(0, panX));
+      panY = Math.max(canvas.height - canvas.height * zoom, Math.min(0, panY));
     }
-
     function setZoom(next) {
       zoom = Math.max(1, Math.min(4, next));
       clampPan();
       el("zoomLabel").textContent = zoom.toFixed(1) + "×";
       renderPuzzle();
     }
-
     el("zoomInBtn").addEventListener("click", () => setZoom(zoom + 0.5));
     el("zoomOutBtn").addEventListener("click", () => setZoom(zoom - 0.5));
     el("resetViewBtn").addEventListener("click", () => { zoom = 1; panX = 0; panY = 0; setZoom(1); });
 
-    // Interaksi Tap (Tukar Kepingan) vs Drag (Pan)
     canvas.addEventListener("pointerdown", (e) => {
-      isDragging = true;
-      dragMoved = false;
-      startX = e.clientX;
-      startY = e.clientY;
+      isDragging = true; dragMoved = false;
+      startX = e.clientX; startY = e.clientY;
     });
-
     canvas.addEventListener("pointermove", (e) => {
       if (!isDragging || zoom <= 1) return;
       const rect = canvas.getBoundingClientRect();
-      const dx = (e.clientX - startX) * (canvas.width / rect.width);
-      const dy = (e.clientY - startY) * (canvas.height / rect.height);
       if (Math.hypot(e.clientX - startX, e.clientY - startY) > 6) dragMoved = true;
-      panX += dx;
-      panY += dy;
+      panX += (e.clientX - startX) * (canvas.width / rect.width);
+      panY += (e.clientY - startY) * (canvas.height / rect.height);
       clampPan();
-      startX = e.clientX;
-      startY = e.clientY;
+      startX = e.clientX; startY = e.clientY;
       renderPuzzle();
     });
-
     canvas.addEventListener("pointerup", (e) => {
       if (!isDragging) return;
       isDragging = false;
@@ -907,28 +917,25 @@
 
       if (selectedIdx === null) {
         selectedIdx = idx;
+        playSfx("tap");
       } else if (selectedIdx === idx) {
         selectedIdx = null;
       } else {
         const nextTiles = [...tiles];
         [nextTiles[selectedIdx], nextTiles[idx]] = [nextTiles[idx], nextTiles[selectedIdx]];
         selectedIdx = null;
-        if (roomRef) {
-          roomRef.child("game").update({ tiles: nextTiles, moves: moveCount + 1 });
-        }
+        playSfx("swap");
+        if (roomRef) roomRef.child("game").update({ tiles: nextTiles, moves: moveCount + 1 });
       }
       renderPuzzle();
     });
 
     // =========================================================================
-    // 9. TIGA MODE PREVIEW GAMBAR (Medium / Hard 5mnt / Super Hard 1x)
+    // 8. MODE PREVIEW (Medium / Hard 5mnt / Super Hard 1x)
     // =========================================================================
     function formatTime(sec) {
-      const m = Math.floor(sec / 60);
-      const s = sec % 60;
-      return `${m}:${String(s).padStart(2, "0")}`;
+      return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, "0")}`;
     }
-
     function updatePreviewBadge() {
       if (previewMode === "unlimited") {
         el("previewBadge").textContent = "Medium · Bebas lihat";
@@ -948,7 +955,6 @@
     el("previewBtn").addEventListener("click", () => {
       if (previewMode === "timer_300" && previewSecondsLeft <= 0) return;
       if (previewMode === "once" && previewOnceUsed) return;
-
       el("previewOverlay").classList.remove("hidden");
       clearInterval(previewInterval);
 
@@ -962,7 +968,7 @@
           if (roomRef) roomRef.child("game/previewLeft").set(previewSecondsLeft);
           if (previewSecondsLeft <= 0) closePreview();
         }, 1000);
-      } else if (previewMode === "once") {
+      } else {
         let s = 10;
         if (roomRef) roomRef.child("game/onceUsed").set(true);
         el("previewTimerText").textContent = `Hanya 1× lihat! Menutup dalam ${s} detik...`;
@@ -980,6 +986,9 @@
       updatePreviewBadge();
     }
     el("closePreviewBtn").addEventListener("click", closePreview);
+
+    // Jalankan otomatis saat halaman dibuka
+    autoEnterRoom();
   </script>
 </body>
 </html>
